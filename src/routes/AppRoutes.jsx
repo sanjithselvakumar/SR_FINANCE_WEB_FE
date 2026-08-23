@@ -63,13 +63,13 @@ const ChangeRequestsSwitch = () => {
 const AppRoutes = () => {
   return (
     <Routes>
-      {/* Public Login Route */}
+      {/* Public Login Routes */}
+      <Route path="/" element={<LoginPage />} />
       <Route path="/login" element={<LoginPage />} />
 
       {/* Authenticated Protected Shell */}
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardSwitch />} />
 
           {/* Shared Core Routes */}

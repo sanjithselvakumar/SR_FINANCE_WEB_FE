@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useFinance } from "../../context/FinanceContext";
 import { useNavigate } from "react-router-dom";
+import logoImg from "../../assets/logo.png";
 import {
   Menu,
   ChevronLeft,
@@ -37,15 +38,27 @@ const Header = ({ isCollapsed, setIsCollapsed }) => {
 
   return (
     <header className="h-16 bg-white border-b border-gray-200 px-4 md:px-6 flex items-center justify-between sticky top-0 z-20 shadow-xs">
-      {/* Left Section: Collapse Toggle */}
+      {/* Left Section: Mobile Brand Header & Laptop Toggle */}
       <div className="flex items-center gap-3">
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 transition-all border border-gray-200"
+          className="hidden md:flex p-2 rounded-xl text-gray-700 hover:bg-gray-100 transition-all border border-gray-200"
           title="Toggle Navigation Sidebar"
         >
           {isCollapsed ? <Menu className="w-5 h-5 text-blue-600" /> : <ChevronLeft className="w-5 h-5 text-blue-600" />}
         </button>
+
+        {/* Mobile Brand Logo */}
+        <div className="flex md:hidden items-center gap-2">
+          <img
+            src={logoImg}
+            alt="SR FINANCE Logo"
+            className="w-8 h-8 rounded-lg object-cover ring-2 ring-blue-600/20"
+          />
+          <span className="font-extrabold text-gray-900 tracking-wide text-xs">
+            {(settings.companyName || "SR FINANCE").replace(/\s*SERVICES\s*/gi, "").trim()}
+          </span>
+        </div>
       </div>
 
       {/* Right Section: Company Name, Notifications, User Profile */}

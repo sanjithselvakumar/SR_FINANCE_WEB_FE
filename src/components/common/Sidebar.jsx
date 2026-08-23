@@ -25,7 +25,7 @@ const Sidebar = ({ isCollapsed }) => {
 
   return (
     <aside
-      className={`bg-gray-100 text-gray-900 flex flex-col transition-all duration-300 ease-in-out border-r border-gray-300 z-30 ${
+      className={`hidden md:flex bg-gray-100 text-gray-900 flex-col transition-all duration-300 ease-in-out border-r border-gray-300 z-30 ${
         isCollapsed ? "w-20" : "w-64"
       }`}
     >
