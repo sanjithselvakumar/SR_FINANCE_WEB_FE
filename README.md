@@ -1,20 +1,96 @@
-<<<<<<< HEAD
-# React + Vite
+# SR FINANCE WEB
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern finance management web application built using React.js and Vite.
 
-Currently, two official plugins are available:
+## Overview
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+SR FINANCE WEB is a finance management platform designed to manage employees, customers, collections, and administrative operations through a structured web interface.
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Admin
+- Admin dashboard
+- Manage employees
+- Manage customers
+- Assign divisions
+- View collections
+- Approve requests
+- Monitor overall activities
 
-## Expanding the ESLint configuration
+### Employee
+- Employee dashboard
+- Search customers
+- Enter customer collections
+- View daily collections
+- Manage assigned activities
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-=======
-# SR_FINANCE_WEB
->>>>>>> d40f739b77107db5e5f62d4df48afa81af4adf3a
+## Tech Stack
+
+- React.js
+- Vite
+- JavaScript
+- HTML5
+- CSS3
+- Axios
+- React Router
+- React Icons
+
+## Project Structure
+
+```text
+SR_FINANCE_WEB/
+├── public/
+├── src/
+├── index.html
+├── package.json
+├── package-lock.json
+├── vite.config.js
+├── eslint.config.js
+└── README.md
+```
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/sanjithselvakumar/SR_FINANCE_WEB.git
+```
+
+Navigate into the project:
+
+```bash
+cd SR_FINANCE_WEB
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+The application will be available at the local Vite development URL shown in the terminal.
+
+## Build for Production
+
+```bash
+npm run build
+```
+
+## Development
+
+This project uses Vite for fast development and React.js for building the frontend interface.
+
+## Author
+
+Sanjith Selvakumar
+
+## Repository
+
+https://github.com/sanjithselvakumar/SR_FINANCE_WEB
