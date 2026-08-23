@@ -1,0 +1,347 @@
+import React, { useState } from "react";
+import { useFinance } from "../context/FinanceContext";
+import { useAuth } from "../context/AuthContext";
+import { formatCurrency, getStatusBadgeClass } from "../utils/formatters";
+import { useNavigate } from "react-router-dom";
+import {
+  Users,
+  Search,
+  UserPlus,
+  Edit,
+  Trash2,
+  Eye,
+  Building,
+  Phone,
+  Briefcase,
+  SlidersHorizontal,
+  MapPin
+} from "lucide-react";
+import CustomerFormModal from "../components/forms/CustomerFormModal";
+
+const CustomersPage = () => {
+  const { customers, deleteCustomer, employees } = useFinance();
+  const { isAdmin, activeDivisionFilter, setActiveDivisionFilter, userDivision } = useAuth();
+  const navigate = useNavigate();
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [customerToEdit, setCustomerToEdit] = useState(null);
+
+  // Scoped customer dataset based on division filter and search query
+  const targetDivision = isAdmin ? activeDivisionFilter : userDivision;
+
+  const visibleCustomers = customers.filter((cust) => {
+    if (targetDivision !== "ALL" && cust.assignedDivision !== targetDivision) {
+      return false;
+    }
+
+    if (searchTerm.trim()) {
+      const q = searchTerm.toLowerCase();
+      const matchName = cust.name?.toLowerCase().includes(q);
+      const matchId = cust.id?.toLowerCase().includes(q);
+      const matchMobile = cust.mobile?.includes(q);
+      const matchAadhaar = cust.aadhaar?.includes(q);
+      return matchName || matchId || matchMobile || matchAadhaar;
+    }
+
+    return true;
+  });
+
+  const handleOpenAddModal = () => {
+    setCustomerToEdit(null);
+    setIsFormModalOpen(true);
+  };
+
+  const handleOpenEditModal = (customer, e) => {
+    e.stopPropagation();
+    setCustomerToEdit(customer);
+    setIsFormModalOpen(true);
+  };
+
+  const handleDelete = (id, name, e) => {
+    e.stopPropagation();
+    if (confirm(`Are you sure you want to deactivate customer ${name} (${id})?`)) {
+      deleteCustomer(id);
+    }
+  };
+
+  const getAgentName = (empId) => {
+    const emp = employees.find((e) => e.id === empId);
+    return emp ? emp.name : empId || "Unassigned";
+  };
+
+  return (
+    <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto bg-slate-50/50 min-h-screen text-gray-900 pb-20 md:pb-8">
+      {/* 1. Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
+        <div>
+          <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 tracking-tight">
+            Customers
+          </h1>
+          <p className="text-xs text-gray-500 font-semibold mt-1">
+            Manage customer profiles, contact info, and division assignments.
+          </p>
+        </div>
+
+        {isAdmin && (
+          <button
+            onClick={handleOpenAddModal}
+            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-1.5"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>+ ADD CUSTOMER</span>
+          </button>
+        )}
+      </div>
+
+      {/* 2. SEARCH & DIVISION FILTER BAR */}
+      <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+        {/* Search Input */}
+        <div className="relative flex-1 min-w-[240px]">
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search customer name or ID (e.g. CUS001)..."
+            className="w-full pl-9 pr-4 py-2 rounded-xl bg-gray-50 border border-gray-200 text-xs font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500"
+          />
+          <Search className="w-4 h-4 text-blue-600 absolute left-3 top-2.5" />
+        </div>
+
+        {/* Division Filter */}
+        {isAdmin && (
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4 text-blue-600" />
+            <span className="text-xs font-bold text-gray-700">Division:</span>
+            <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+              <button
+                onClick={() => setActiveDivisionFilter("ALL")}
+                className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all ${
+                  activeDivisionFilter === "ALL"
+                    ? "bg-blue-600 text-white shadow-xs"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                All
+              </button>
+              <button
+                onClick={() => setActiveDivisionFilter("DIV1")}
+                className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all ${
+                  activeDivisionFilter === "DIV1"
+                    ? "bg-blue-600 text-white shadow-xs"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                Division 1
+              </button>
+              <button
+                onClick={() => setActiveDivisionFilter("DIV2")}
+                className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all ${
+                  activeDivisionFilter === "DIV2"
+                    ? "bg-blue-600 text-white shadow-xs"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                Division 2
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3. CUSTOMER RECORDS (Desktop Table + Mobile Cards) */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left text-xs text-gray-800">
+            <thead className="bg-gray-50 uppercase text-[10px] font-extrabold text-gray-600 border-b border-gray-200">
+              <tr>
+                <th className="p-3.5 text-left">Customer Name</th>
+                <th className="p-3.5 text-center">Customer ID</th>
+                <th className="p-3.5 text-center">Phone</th>
+                <th className="p-3.5 text-center">Division</th>
+                <th className="p-3.5 text-left">Agent</th>
+                <th className="p-3.5 text-left">Address / Area</th>
+                <th className="p-3.5 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 font-semibold">
+              {visibleCustomers.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-10 text-center text-gray-500 font-medium">
+                    No customers found.
+                  </td>
+                </tr>
+              ) : (
+                visibleCustomers.map((cust) => (
+                  <tr
+                    key={cust.id}
+                    onClick={() => navigate(`/customers/${cust.id}`)}
+                    className="hover:bg-gray-50 transition-all cursor-pointer"
+                  >
+                    <td className="p-3.5 text-left font-extrabold text-gray-900">
+                      <div className="flex items-center gap-2.5">
+                        <img
+                          src={cust.photo || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"}
+                          alt={cust.name}
+                          className="w-8 h-8 rounded-full object-cover ring-2 ring-blue-600"
+                        />
+                        <div>
+                          <div className="font-extrabold text-gray-900">{cust.name}</div>
+                          {cust.occupation && (
+                            <div className="text-[10px] text-gray-500 font-normal">{cust.occupation}</div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="p-3.5 text-center font-mono font-bold text-blue-600">
+                      {cust.id}
+                    </td>
+
+                    <td className="p-3.5 text-center text-gray-800 font-bold">
+                      {cust.mobile}
+                    </td>
+
+                    <td className="p-3.5 text-center">
+                      <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold border border-blue-200">
+                        {cust.assignedDivision}
+                      </span>
+                    </td>
+
+                    <td className="p-3.5 text-left text-gray-700">
+                      {getAgentName(cust.assignedEmployeeId)}
+                    </td>
+
+                    <td className="p-3.5 text-left text-gray-600 truncate max-w-xs">
+                      {cust.address}
+                    </td>
+
+                    <td className="p-3.5 text-center" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          onClick={() => navigate(`/customers/${cust.id}`)}
+                          className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all"
+                          title="View Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        {isAdmin && (
+                          <>
+                            <button
+                              onClick={(e) => handleOpenEditModal(cust, e)}
+                              className="p-1.5 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all"
+                              title="Edit"
+                            >
+                              <Edit className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={(e) => handleDelete(cust.id, cust.name, e)}
+                              className="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all"
+                              title="Remove/Deactivate"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile Stacked Cards View */}
+        <div className="block md:hidden p-4 space-y-3">
+          {visibleCustomers.length === 0 ? (
+            <div className="p-8 text-center text-gray-500 font-medium">
+              No customers found.
+            </div>
+          ) : (
+            visibleCustomers.map((cust) => (
+              <div
+                key={cust.id}
+                onClick={() => navigate(`/customers/${cust.id}`)}
+                className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs space-y-2.5 cursor-pointer"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src={cust.photo || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"}
+                      alt={cust.name}
+                      className="w-9 h-9 rounded-full object-cover ring-2 ring-blue-600"
+                    />
+                    <div>
+                      <h4 className="font-extrabold text-gray-900 text-sm">{cust.name}</h4>
+                      <span className="font-mono text-[11px] text-blue-600 font-bold">
+                        {cust.id} &bull; {cust.assignedDivision}
+                      </span>
+                    </div>
+                  </div>
+
+                  <span className="text-xs font-bold text-gray-600">
+                    📞 {cust.mobile}
+                  </span>
+                </div>
+
+                <div className="text-xs text-gray-600 space-y-1 pt-1 border-t border-gray-100">
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">Agent:</span>
+                    <span className="font-bold text-gray-900">{getAgentName(cust.assignedEmployeeId)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">Address:</span>
+                    <span className="font-semibold text-gray-800 truncate max-w-[200px]">{cust.address}</span>
+                  </div>
+                </div>
+
+                <div
+                  className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    onClick={() => navigate(`/customers/${cust.id}`)}
+                    className="px-2.5 py-1 text-xs font-bold text-blue-600 bg-blue-50 rounded-lg flex items-center gap-1"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View Details</span>
+                  </button>
+
+                  {isAdmin && (
+                    <>
+                      <button
+                        onClick={(e) => handleOpenEditModal(cust, e)}
+                        className="px-2.5 py-1 text-xs font-bold text-indigo-600 bg-indigo-50 rounded-lg flex items-center gap-1"
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        onClick={(e) => handleDelete(cust.id, cust.name, e)}
+                        className="px-2.5 py-1 text-xs font-bold text-rose-600 bg-rose-50 rounded-lg flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Customer Form Modal */}
+      <CustomerFormModal
+        isOpen={isFormModalOpen}
+        onClose={() => setIsFormModalOpen(false)}
+        customerToEdit={customerToEdit}
+      />
+    </div>
+  );
+};
+
+export default CustomersPage;

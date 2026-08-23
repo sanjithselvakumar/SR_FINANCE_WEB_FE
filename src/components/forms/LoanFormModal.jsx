@@ -1,0 +1,229 @@
+import React, { useState, useEffect } from "react";
+import { useFinance } from "../../context/FinanceContext";
+import { X, Landmark, Save, Calculator } from "lucide-react";
+import { formatCurrency } from "../../utils/formatters";
+
+const LoanFormModal = ({ isOpen, onClose, customerIdDefault = "" }) => {
+  const { addLoan, customers, settings } = useFinance();
+
+  const [formData, setFormData] = useState({
+    customerId: "",
+    loanType: "Business Expansion Loan",
+    principalAmount: "100000",
+    interestRate: settings.defaultInterestRate || "12",
+    loanDate: new Date().toISOString().split("T")[0],
+    endDate: "",
+    collectionType: "Daily",
+    installmentAmount: "500"
+  });
+
+  useEffect(() => {
+    if (customerIdDefault) {
+      setFormData((prev) => ({ ...prev, customerId: customerIdDefault }));
+    } else if (customers.length > 0 && !formData.customerId) {
+      setFormData((prev) => ({ ...prev, customerId: customers[0].id }));
+    }
+  }, [customerIdDefault, customers, isOpen]);
+
+  const principal = Number(formData.principalAmount) || 0;
+  const rate = Number(formData.interestRate) || 0;
+  const totalPayable = principal + (principal * rate) / 100;
+
+  if (!isOpen) return null;
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const selectedCust = customers.find((c) => c.id === formData.customerId);
+    if (!selectedCust) {
+      alert("Please select a valid customer.");
+      return;
+    }
+
+    addLoan({
+      ...formData,
+      customerName: selectedCust.name,
+      division: selectedCust.assignedDivision
+    });
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs overflow-y-auto">
+      <div className="bg-white w-full max-w-xl rounded-3xl shadow-2xl border border-gray-300 overflow-hidden my-8 animate-in zoom-in-95 duration-200">
+        <div className="px-6 py-4 bg-gray-100 border-b border-gray-200 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-gray-900 font-extrabold text-base">
+            <Landmark className="w-5 h-5 text-blue-600" />
+            <span>Create New Loan Sanction</span>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-xl text-gray-500 hover:bg-gray-200 transition-all"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs font-bold text-gray-800">
+          {/* Customer Selector */}
+          <div>
+            <label className="block font-bold mb-1 text-gray-700">Select Customer *</label>
+            <select
+              name="customerId"
+              value={formData.customerId}
+              onChange={handleChange}
+              required
+              className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-extrabold text-gray-900 focus:outline-none"
+            >
+              <option value="">-- Choose Customer --</option>
+              {customers.map((cust) => (
+                <option key={cust.id} value={cust.id}>
+                  {cust.name} ({cust.id}) - {cust.assignedDivision}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {/* Loan Type */}
+            <div>
+              <label className="block font-bold mb-1 text-gray-700">Loan Type</label>
+              <select
+                name="loanType"
+                value={formData.loanType}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold focus:outline-none"
+              >
+                <option value="Business Expansion Loan">Business Expansion Loan</option>
+                <option value="Working Capital Loan">Working Capital Loan</option>
+                <option value="Micro Finance Loan">Micro Finance Loan</option>
+                <option value="Vehicle Loan">Vehicle Loan</option>
+                <option value="Personal Finance Loan">Personal Finance Loan</option>
+              </select>
+            </div>
+
+            {/* Collection Frequency */}
+            <div>
+              <label className="block font-bold mb-1 text-gray-700">Collection Type</label>
+              <select
+                name="collectionType"
+                value={formData.collectionType}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-extrabold text-blue-700 focus:outline-none"
+              >
+                <option value="Daily">Daily Collection</option>
+                <option value="Weekly">Weekly Collection</option>
+                <option value="Monthly">Monthly Collection</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {/* Principal Amount */}
+            <div>
+              <label className="block font-bold mb-1 text-gray-700">Principal Amount (₹) *</label>
+              <input
+                type="number"
+                name="principalAmount"
+                value={formData.principalAmount}
+                onChange={handleChange}
+                required
+                placeholder="100000"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-extrabold text-gray-900 focus:outline-none"
+              />
+            </div>
+
+            {/* Interest Rate */}
+            <div>
+              <label className="block font-bold mb-1 text-gray-700">Interest Rate (%)</label>
+              <input
+                type="number"
+                name="interestRate"
+                value={formData.interestRate}
+                onChange={handleChange}
+                placeholder="12"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {/* Start Date */}
+            <div>
+              <label className="block font-bold mb-1 text-gray-700">Loan Sanction Date</label>
+              <input
+                type="date"
+                name="loanDate"
+                value={formData.loanDate}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold focus:outline-none text-center"
+              />
+            </div>
+
+            {/* End Date */}
+            <div>
+              <label className="block font-bold mb-1 text-gray-700">Target End Date</label>
+              <input
+                type="date"
+                name="endDate"
+                value={formData.endDate}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold focus:outline-none text-center"
+              />
+            </div>
+          </div>
+
+          {/* Installment Amount */}
+          <div>
+            <label className="block font-bold mb-1 text-gray-700">
+              {formData.collectionType} Installment Amount (₹) *
+            </label>
+            <input
+              type="number"
+              name="installmentAmount"
+              value={formData.installmentAmount}
+              onChange={handleChange}
+              required
+              placeholder="500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-extrabold text-blue-700 text-center focus:outline-none"
+            />
+          </div>
+
+          {/* Live Calculation Box */}
+          <div className="p-4 bg-blue-50 border border-blue-200 rounded-2xl flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2 text-blue-900 font-extrabold">
+              <Calculator className="w-5 h-5 text-blue-600" />
+              <span>Calculated Total Payable:</span>
+            </div>
+            <span className="font-extrabold text-base text-blue-700">
+              {formatCurrency(totalPayable)}
+            </span>
+          </div>
+
+          <div className="pt-4 flex justify-center gap-3 border-t border-gray-200">
+            <button
+              type="button"
+              onClick={() => onClose()}
+              className="px-5 py-2.5 rounded-xl border border-gray-300 font-bold text-gray-700 hover:bg-gray-100 text-center"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-800 text-white font-extrabold shadow-md shadow-blue-500/20 hover:from-blue-700 hover:to-indigo-900 transition-all flex items-center justify-center gap-2 text-center"
+            >
+              <Save className="w-4 h-4" />
+              <span>Sanction Loan</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default LoanFormModal;
