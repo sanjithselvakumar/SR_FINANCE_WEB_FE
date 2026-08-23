@@ -5,7 +5,6 @@ import { useNavigate } from "react-router-dom";
 import {
   Menu,
   ChevronLeft,
-  Building,
   User,
   LogOut,
   ShieldCheck,
@@ -53,7 +52,7 @@ const Header = ({ isCollapsed, setIsCollapsed }) => {
       <div className="flex items-center gap-3">
         {/* Company Title on Desktop */}
         <div className="hidden lg:flex items-center gap-2 text-xs font-extrabold text-gray-900 uppercase tracking-wider border-r border-gray-200 pr-4">
-          <span>{settings.companyName || "SR FINANCE SERVICES"}</span>
+          <span>{(settings.companyName || "SR FINANCE").replace(/\s*SERVICES\s*/gi, "").trim()}</span>
         </div>
 
         {/* Notifications Icon with Badge */}
@@ -161,16 +160,18 @@ const Header = ({ isCollapsed, setIsCollapsed }) => {
                 </div>
               </div>
 
-              <button
-                onClick={() => {
-                  setProfileDropdownOpen(false);
-                  navigate("/profile");
-                }}
-                className="w-full px-4 py-2 text-left text-xs font-bold text-gray-800 hover:bg-gray-100 flex items-center gap-2"
-              >
-                <User className="w-4 h-4 text-blue-600" />
-                <span>My Profile</span>
-              </button>
+              {!isAdmin && (
+                <button
+                  onClick={() => {
+                    setProfileDropdownOpen(false);
+                    navigate("/profile");
+                  }}
+                  className="w-full px-4 py-2 text-left text-xs font-bold text-gray-800 hover:bg-gray-100 flex items-center gap-2"
+                >
+                  <User className="w-4 h-4 text-blue-600" />
+                  <span>My Profile</span>
+                </button>
+              )}
 
               <button
                 onClick={handleLogout}

@@ -3,9 +3,6 @@ import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import {
   User,
-  ShieldCheck,
-  Briefcase,
-  Mail,
   Coins,
   Bell,
   Lock,
@@ -16,7 +13,7 @@ import {
 } from "lucide-react";
 
 const ProfilePage = () => {
-  const { currentUser, isAdmin, logout } = useAuth();
+  const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {

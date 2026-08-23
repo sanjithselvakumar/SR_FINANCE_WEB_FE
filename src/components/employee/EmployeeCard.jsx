@@ -1,5 +1,5 @@
 import React from "react";
-import { Phone, Mail, KeyRound, Edit, Trash2 } from "lucide-react";
+import { Phone, KeyRound, Edit, Trash2 } from "lucide-react";
 import StatusBadge from "../common/StatusBadge";
 
 const EmployeeCard = ({

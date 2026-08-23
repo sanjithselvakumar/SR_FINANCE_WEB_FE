@@ -3,7 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import { formatCurrency, formatDate } from "../../utils/formatters";
 import StatusBadge from "../common/StatusBadge";
 import ChangeRequestFormModal from "../changeRequest/ChangeRequestFormModal";
-import { Phone, MapPin, Briefcase, FileEdit, Edit } from "lucide-react";
+import { Phone, Briefcase, FileEdit, Edit } from "lucide-react";
 
 const CustomerDetails = ({ customer, onEdit }) => {
   const { isAdmin } = useAuth();

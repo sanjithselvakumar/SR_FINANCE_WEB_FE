@@ -18,7 +18,7 @@ import { useNavigate } from "react-router-dom";
 
 const AdminDashboard = () => {
   const { customers, collections, employees, changeRequests } = useFinance();
-  const { activeDivisionFilter, setActiveDivisionFilter, logout, currentUser } = useAuth();
+  const { activeDivisionFilter, setActiveDivisionFilter, logout } = useAuth();
   const navigate = useNavigate();
 
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);

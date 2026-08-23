@@ -1,7 +1,8 @@
 import React from "react";
 import { useFinance } from "../../context/FinanceContext";
 import { formatCurrency, formatDateTime } from "../../utils/formatters";
-import { Printer, X, CheckCircle2, Building2 } from "lucide-react";
+import logoImg from "../../assets/logo.png";
+import { Printer, X, CheckCircle2 } from "lucide-react";
 
 const ReceiptModal = () => {
   const { currentReceipt, isReceiptOpen, setIsReceiptOpen } = useFinance();
@@ -42,11 +43,13 @@ const ReceiptModal = () => {
         <div id="printable-receipt" className="p-8 space-y-6 text-slate-800 dark:text-slate-200">
           {/* Receipt Header */}
           <div className="text-center border-b border-slate-200 dark:border-slate-800 pb-5">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mx-auto mb-2 shadow-lg shadow-emerald-600/30">
-              <Building2 className="w-6 h-6" />
-            </div>
+            <img
+              src={logoImg}
+              alt="SR FINANCE Logo"
+              className="w-12 h-12 rounded-2xl object-cover mx-auto mb-2 shadow-md ring-2 ring-blue-600/20"
+            />
             <h2 className="text-xl font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">
-              {currentReceipt.companyDetails?.companyName || "SR FINANCE SERVICES"}
+              {(currentReceipt.companyDetails?.companyName || "SR FINANCE").replace(/\s*SERVICES\s*/gi, "").trim()}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {currentReceipt.companyDetails?.tagline}

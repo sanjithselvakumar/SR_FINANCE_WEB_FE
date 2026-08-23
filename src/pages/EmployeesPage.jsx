@@ -2,15 +2,12 @@ import React, { useState } from "react";
 import { useFinance } from "../context/FinanceContext";
 import { useAuth } from "../context/AuthContext";
 import {
-  UserCheck,
   UserPlus,
   Search,
   KeyRound,
   Trash2,
   Edit,
-  SlidersHorizontal,
-  Mail,
-  Phone
+  SlidersHorizontal
 } from "lucide-react";
 import EmployeeFormModal from "../components/forms/EmployeeFormModal";
 

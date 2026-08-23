@@ -2,12 +2,11 @@ import { useFinance } from "../context/FinanceContext";
 import { useAuth } from "../context/AuthContext";
 import {
   getCollectionsByEmployee,
-  getCollectionsByDate,
-  getCollectionsByEmployeeAndDate
+  getCollectionsByDate
 } from "../utils/filters";
 
 export const useCollections = (filters = {}) => {
-  const { collections, addCollection, deleteCollection, setCurrentReceipt, setIsReceiptOpen } = useFinance();
+  const { collections, addCollection, updateCollection, deleteCollection } = useFinance();
   const { currentUser, isAdmin, activeDivisionFilter } = useAuth();
 
   // Division scoping
@@ -55,9 +54,8 @@ export const useCollections = (filters = {}) => {
     todaysTotal,
     grandTotal,
     addCollection,
-    deleteCollection,
-    setCurrentReceipt,
-    setIsReceiptOpen
+    updateCollection,
+    deleteCollection
   };
 };
 

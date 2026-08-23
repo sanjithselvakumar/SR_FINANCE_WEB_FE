@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useChangeRequests } from "../../hooks/useChangeRequests";
 import ChangeRequestList from "../../components/changeRequest/ChangeRequestList";
-import { FileEdit, SlidersHorizontal, CheckCircle2, Clock } from "lucide-react";
+import { SlidersHorizontal, Clock } from "lucide-react";
 
 const AdminChangeRequestsPage = () => {
   const [statusFilter, setStatusFilter] = useState("pending");

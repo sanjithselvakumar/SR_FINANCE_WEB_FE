@@ -1,7 +1,6 @@
 import React from "react";
 import { Phone, Briefcase, Eye } from "lucide-react";
 import StatusBadge from "../common/StatusBadge";
-import { formatCurrency } from "../../utils/formatters";
 
 const CustomerCard = ({ customer, onView, onSelect }) => {
   return (

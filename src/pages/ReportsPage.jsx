@@ -3,14 +3,7 @@ import { useFinance } from "../context/FinanceContext";
 import { useAuth } from "../context/AuthContext";
 import { formatCurrency, formatDate } from "../utils/formatters";
 import {
-  BarChart3,
-  Calendar,
-  Building,
-  UserCheck,
-  Receipt,
-  Download,
   Filter,
-  TrendingUp,
   FileSpreadsheet
 } from "lucide-react";
 import {
@@ -20,14 +13,11 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
+  ResponsiveContainer
 } from "recharts";
 
 const ReportsPage = () => {
-  const { collections, loans, customers, employees, settings } = useFinance();
+  const { collections, settings } = useFinance();
   const { activeDivisionFilter } = useAuth();
 
   const [reportType, setReportType] = useState("daily");

@@ -1,20 +1,14 @@
 import React, { useState } from "react";
 import { useFinance } from "../context/FinanceContext";
 import { useAuth } from "../context/AuthContext";
-import { formatCurrency, getStatusBadgeClass } from "../utils/formatters";
 import { useNavigate } from "react-router-dom";
 import {
-  Users,
   Search,
   UserPlus,
   Edit,
   Trash2,
   Eye,
-  Building,
-  Phone,
-  Briefcase,
-  SlidersHorizontal,
-  MapPin
+  SlidersHorizontal
 } from "lucide-react";
 import CustomerFormModal from "../components/forms/CustomerFormModal";
 

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useChangeRequests } from "../../hooks/useChangeRequests";
 import ChangeRequestList from "../../components/changeRequest/ChangeRequestList";
-import { FileEdit, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
 
 const EmployeeChangeRequestsPage = () => {
   const [statusFilter, setStatusFilter] = useState("ALL");

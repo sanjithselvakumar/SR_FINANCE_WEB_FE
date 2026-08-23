@@ -7,7 +7,6 @@ import RoleRoute from "./RoleRoute";
 
 import Sidebar from "../components/common/Sidebar";
 import Header from "../components/common/Header";
-import ReceiptModal from "../components/common/ReceiptModal";
 
 import LoginPage from "../pages/LoginPage";
 import AdminDashboard from "../pages/AdminDashboard";
@@ -44,7 +43,6 @@ const MainLayout = () => {
         </main>
       </div>
 
-      <ReceiptModal />
       <BottomNav />
     </div>
   );

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useFinance } from "../../context/FinanceContext";
-import { X, UserPlus, Save, Image as ImageIcon } from "lucide-react";
+import { X, UserPlus, Save } from "lucide-react";
 
 const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
   const { addCustomer, updateCustomer, employees, settings } = useFinance();
@@ -9,16 +9,11 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
     name: "",
     mobile: "",
     alternateMobile: "",
-    address: "",
+    occupation: "",
     aadhaar: "",
     pan: "",
-    occupation: "",
-    monthlyIncome: "",
-    guarantor: "",
-    guarantorMobile: "",
     assignedDivision: "DIV1",
-    assignedEmployeeId: "",
-    photo: ""
+    assignedEmployeeId: ""
   });
 
   useEffect(() => {
@@ -27,32 +22,22 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
         name: customerToEdit.name || "",
         mobile: customerToEdit.mobile || "",
         alternateMobile: customerToEdit.alternateMobile || "",
-        address: customerToEdit.address || "",
+        occupation: customerToEdit.occupation || "",
         aadhaar: customerToEdit.aadhaar || "",
         pan: customerToEdit.pan || "",
-        occupation: customerToEdit.occupation || "",
-        monthlyIncome: customerToEdit.monthlyIncome || "",
-        guarantor: customerToEdit.guarantor || "",
-        guarantorMobile: customerToEdit.guarantorMobile || "",
         assignedDivision: customerToEdit.assignedDivision || "DIV1",
-        assignedEmployeeId: customerToEdit.assignedEmployeeId || "",
-        photo: customerToEdit.photo || ""
+        assignedEmployeeId: customerToEdit.assignedEmployeeId || ""
       });
     } else {
       setFormData({
         name: "",
         mobile: "",
         alternateMobile: "",
-        address: "",
+        occupation: "",
         aadhaar: "",
         pan: "",
-        occupation: "",
-        monthlyIncome: "",
-        guarantor: "",
-        guarantorMobile: "",
         assignedDivision: "DIV1",
-        assignedEmployeeId: employees.find((e) => e.division === "DIV1")?.id || "",
-        photo: ""
+        assignedEmployeeId: employees.find((e) => e.division === "DIV1")?.id || ""
       });
     }
   }, [customerToEdit, isOpen, employees]);
@@ -83,9 +68,9 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-gray-300 overflow-hidden my-8 animate-in zoom-in-95 duration-200">
-        {/* Header */}
-        <div className="px-6 py-4 bg-gray-100 border-b border-gray-200 flex items-center justify-between">
+      <div className="bg-white w-full max-w-xl rounded-3xl shadow-2xl border border-gray-300 overflow-hidden my-auto max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
+        {/* Modal Header */}
+        <div className="px-6 py-4 bg-gray-100 border-b border-gray-200 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 text-gray-900 font-extrabold text-base">
             <UserPlus className="w-5 h-5 text-blue-600" />
             <span>{customerToEdit ? "Edit Customer Profile" : "Register New Customer"}</span>
@@ -98,12 +83,12 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
           </button>
         </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs font-bold text-gray-800">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Name */}
+        {/* Scrollable Form Body */}
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs font-bold text-gray-800 overflow-y-auto flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Customer Name */}
             <div>
-              <label className="block font-bold mb-1 text-gray-700">
+              <label className="block font-bold mb-1.5 text-gray-700">
                 Customer Name <span className="text-rose-600">*</span>
               </label>
               <input
@@ -117,9 +102,9 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
               />
             </div>
 
-            {/* Mobile */}
+            {/* Mobile Number */}
             <div>
-              <label className="block font-bold mb-1 text-gray-700">
+              <label className="block font-bold mb-1.5 text-gray-700">
                 Mobile Number <span className="text-rose-600">*</span>
               </label>
               <input
@@ -135,7 +120,7 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
 
             {/* Alternate Mobile */}
             <div>
-              <label className="block font-bold mb-1 text-gray-700">Alternate Mobile</label>
+              <label className="block font-bold mb-1.5 text-gray-700">Alternate Mobile</label>
               <input
                 type="text"
                 name="alternateMobile"
@@ -148,7 +133,7 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
 
             {/* Occupation */}
             <div>
-              <label className="block font-bold mb-1 text-gray-700">Occupation</label>
+              <label className="block font-bold mb-1.5 text-gray-700">Occupation</label>
               <input
                 type="text"
                 name="occupation"
@@ -159,9 +144,9 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
               />
             </div>
 
-            {/* Aadhaar */}
+            {/* Aadhaar Number */}
             <div>
-              <label className="block font-bold mb-1 text-gray-700">
+              <label className="block font-bold mb-1.5 text-gray-700">
                 Aadhaar Number <span className="text-rose-600">*</span>
               </label>
               <input
@@ -175,9 +160,9 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
               />
             </div>
 
-            {/* PAN */}
+            {/* PAN Number */}
             <div>
-              <label className="block font-bold mb-1 text-gray-700">PAN Number</label>
+              <label className="block font-bold mb-1.5 text-gray-700">PAN Number</label>
               <input
                 type="text"
                 name="pan"
@@ -188,87 +173,14 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
               />
             </div>
 
-            {/* Monthly Income */}
+            {/* Assigned Division */}
             <div>
-              <label className="block font-bold mb-1 text-gray-700">Monthly Income (₹)</label>
-              <input
-                type="number"
-                name="monthlyIncome"
-                value={formData.monthlyIncome}
-                onChange={handleChange}
-                placeholder="45000"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 font-bold"
-              />
-            </div>
-
-            {/* Photo URL */}
-            <div>
-              <label className="block font-bold mb-1 text-gray-700">Photo URL (Optional)</label>
-              <div className="relative">
-                <input
-                  type="url"
-                  name="photo"
-                  value={formData.photo}
-                  onChange={handleChange}
-                  placeholder="https://..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 pl-9 text-gray-900 font-bold"
-                />
-                <ImageIcon className="w-4 h-4 text-blue-600 absolute left-3 top-3" />
-              </div>
-            </div>
-          </div>
-
-          {/* Address */}
-          <div>
-            <label className="block font-bold mb-1 text-gray-700">Residential Address</label>
-            <textarea
-              name="address"
-              rows={2}
-              value={formData.address}
-              onChange={handleChange}
-              placeholder="Full address details..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 font-bold"
-            />
-          </div>
-
-          {/* Guarantor Details */}
-          <div className="p-4 bg-gray-100 rounded-2xl border border-gray-200 space-y-3">
-            <h4 className="font-extrabold text-gray-900">Guarantor Information</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label className="block font-bold mb-1 text-gray-600">Guarantor Name</label>
-                <input
-                  type="text"
-                  name="guarantor"
-                  value={formData.guarantor}
-                  onChange={handleChange}
-                  placeholder="e.g. Ramesh Reddy"
-                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-gray-300 focus:outline-none text-gray-900 font-bold"
-                />
-              </div>
-              <div>
-                <label className="block font-bold mb-1 text-gray-600">Guarantor Mobile</label>
-                <input
-                  type="text"
-                  name="guarantorMobile"
-                  value={formData.guarantorMobile}
-                  onChange={handleChange}
-                  placeholder="+91 98765 99999"
-                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-gray-300 focus:outline-none text-gray-900 font-bold"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Assignment: Division & Employee */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block font-bold mb-1 text-gray-700">Assigned Division</label>
+              <label className="block font-bold mb-1.5 text-gray-700">Assigned Division</label>
               <select
                 name="assignedDivision"
                 value={formData.assignedDivision}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 {settings.divisions?.map((div) => (
                   <option key={div.id} value={div.id}>
@@ -278,13 +190,14 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
               </select>
             </div>
 
+            {/* Assigned Employee */}
             <div>
-              <label className="block font-bold mb-1 text-gray-700">Assigned Employee</label>
+              <label className="block font-bold mb-1.5 text-gray-700">Assigned Employee</label>
               <select
                 name="assignedEmployeeId"
                 value={formData.assignedEmployeeId}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Select Employee</option>
                 {availableEmployees.map((emp) => (
@@ -297,7 +210,7 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
           </div>
 
           {/* Footer Buttons Centered */}
-          <div className="pt-4 flex justify-center gap-3 border-t border-gray-200">
+          <div className="pt-4 flex justify-center gap-3 border-t border-gray-200 shrink-0">
             <button
               type="button"
               onClick={onClose}

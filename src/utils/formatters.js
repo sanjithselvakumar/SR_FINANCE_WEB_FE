@@ -18,7 +18,7 @@ export const formatDate = (dateString) => {
       month: "short",
       year: "numeric"
     });
-  } catch (e) {
+  } catch {
     return dateString;
   }
 };
@@ -35,7 +35,7 @@ export const formatDateTime = (dateTimeString) => {
       minute: "2-digit",
       hour12: true
     });
-  } catch (e) {
+  } catch {
     return dateTimeString;
   }
 };

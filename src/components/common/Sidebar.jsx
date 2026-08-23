@@ -1,44 +1,22 @@
-import React, { useState } from "react";
+import React from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useFinance } from "../../context/FinanceContext";
+import logoImg from "../../assets/logo.png";
 import {
   LayoutDashboard,
   Users,
-  UserPlus,
-  Landmark,
-  PlusCircle,
-  FileCheck,
   Receipt,
-  BarChart3,
   UserCheck,
-  FolderOpen,
-  Settings,
   LogOut,
-  ChevronDown,
-  ChevronRight,
-  Building2,
-  CalendarCheck,
-  History,
-  User,
   FileEdit
 } from "lucide-react";
 
-const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
-  const { currentUser, isAdmin, logout } = useAuth();
+const Sidebar = ({ isCollapsed }) => {
+  const { isAdmin, logout } = useAuth();
   const { settings } = useFinance();
   const navigate = useNavigate();
   const location = useLocation();
-
-  const [openSubmenu, setOpenSubmenu] = useState(() => {
-    if (location.pathname.startsWith("/customers")) return "customers";
-    if (location.pathname.startsWith("/loans")) return "loans";
-    return "";
-  });
-
-  const toggleSubmenu = (menu) => {
-    setOpenSubmenu(openSubmenu === menu ? "" : menu);
-  };
 
   const handleLogout = () => {
     logout();
@@ -54,13 +32,15 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
       {/* Brand Header */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-gray-300 bg-white">
         <div className="flex items-center gap-3 overflow-hidden">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-800 flex items-center justify-center text-white font-bold shadow-md shadow-blue-500/20 shrink-0">
-            <Building2 className="w-5 h-5" />
-          </div>
+          <img
+            src={logoImg}
+            alt="SR FINANCE Logo"
+            className="w-10 h-10 rounded-xl object-cover ring-2 ring-blue-600/20 shrink-0"
+          />
           {!isCollapsed && (
             <div className="flex flex-col truncate">
               <span className="font-extrabold text-gray-900 tracking-wide text-sm truncate">
-                {settings.companyName || "SR FINANCE"}
+                {(settings.companyName || "SR FINANCE").replace(/\s*SERVICES\s*/gi, "").trim()}
               </span>
               <span className="text-[10px] text-blue-700 font-bold tracking-wider uppercase">
                 {isAdmin ? "Admin Portal" : "Employee Portal"}
@@ -153,22 +133,6 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
             >
               <FileEdit className="w-5 h-5 shrink-0" />
               {!isCollapsed && <span>Change Requests</span>}
-            </NavLink>
-
-            {/* Profile */}
-            <NavLink
-              to="/profile"
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                  isActive
-                    ? "bg-blue-600 text-white shadow-md shadow-blue-500/20"
-                    : "text-gray-700 hover:bg-gray-200 hover:text-gray-900"
-                }`
-              }
-              title={isCollapsed ? "Profile" : undefined}
-            >
-              <User className="w-5 h-5 shrink-0" />
-              {!isCollapsed && <span>Profile</span>}
             </NavLink>
           </>
         ) : (

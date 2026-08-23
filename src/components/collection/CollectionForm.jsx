@@ -197,9 +197,7 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
               className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-gray-300 font-bold focus:outline-none"
             >
               <option value="Cash">Cash</option>
-              <option value="UPI (GPay / PhonePe)">UPI (GPay / PhonePe)</option>
-              <option value="Bank Transfer">Bank Transfer</option>
-              <option value="Cheque">Cheque</option>
+              <option value="GPay">GPay</option>
             </select>
           </div>
         </div>

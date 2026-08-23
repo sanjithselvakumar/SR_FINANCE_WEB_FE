@@ -15,7 +15,14 @@ export const FinanceProvider = ({ children }) => {
   // Settings
   const [settings, setSettings] = useState(() => {
     const saved = localStorage.getItem("sr_finance_settings");
-    return saved ? JSON.parse(saved) : INITIAL_COMPANY_SETTINGS;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.companyName && parsed.companyName.includes("SERVICES")) {
+        parsed.companyName = parsed.companyName.replace(/\s*SERVICES\s*/gi, "").trim();
+      }
+      return parsed;
+    }
+    return INITIAL_COMPANY_SETTINGS;
   });
 
   // Employees
@@ -53,10 +60,6 @@ export const FinanceProvider = ({ children }) => {
     const saved = localStorage.getItem("sr_finance_change_requests");
     return saved ? JSON.parse(saved) : INITIAL_CHANGE_REQUESTS;
   });
-
-  // Receipt Modal State
-  const [currentReceipt, setCurrentReceipt] = useState(null);
-  const [isReceiptOpen, setIsReceiptOpen] = useState(false);
 
   // Sync state to local storage
   useEffect(() => {
@@ -239,14 +242,40 @@ export const FinanceProvider = ({ children }) => {
       })
     );
 
-    // 3. Set Receipt modal data & open modal
-    setCurrentReceipt({
-      ...newCollection,
-      companyDetails: settings
-    });
-    setIsReceiptOpen(true);
-
     return newCollection;
+  };
+
+  const updateCollection = (id, updatedData) => {
+    const existing = collections.find((c) => c.id === id);
+    if (!existing) return;
+
+    const newAmount = Number(updatedData.amount || existing.amount);
+    const amountDiff = newAmount - existing.amount;
+
+    setCollections((prev) =>
+      prev.map((c) =>
+        c.id === id ? { ...c, ...updatedData, amount: newAmount } : c
+      )
+    );
+
+    if (amountDiff !== 0) {
+      setLoans((prev) =>
+        prev.map((loan) => {
+          if (loan.id === existing.loanId || loan.loanNumber === existing.loanNumber) {
+            const newPaid = Math.max(0, loan.paidAmount + amountDiff);
+            const newRemaining = Math.max(0, loan.totalPayable - newPaid);
+            const newStatus = newRemaining === 0 ? "Closed" : (loan.status === "Closed" ? "Active" : loan.status);
+            return {
+              ...loan,
+              paidAmount: newPaid,
+              remainingBalance: newRemaining,
+              status: newStatus
+            };
+          }
+          return loan;
+        })
+      );
+    }
   };
 
   const deleteCollection = (id) => {
@@ -345,6 +374,7 @@ export const FinanceProvider = ({ children }) => {
         updateLoan,
         collections,
         addCollection,
+        updateCollection,
         deleteCollection,
         documents,
         addDocument,
@@ -352,10 +382,6 @@ export const FinanceProvider = ({ children }) => {
         addChangeRequest,
         approveChangeRequest,
         rejectChangeRequest,
-        currentReceipt,
-        setCurrentReceipt,
-        isReceiptOpen,
-        setIsReceiptOpen,
         exportDatabaseBackup
       }}
     >

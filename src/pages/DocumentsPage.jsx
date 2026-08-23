@@ -1,22 +1,15 @@
 import React, { useState } from "react";
 import { useFinance } from "../context/FinanceContext";
-import { useAuth } from "../context/AuthContext";
 import { formatDate } from "../utils/formatters";
 import {
   FolderOpen,
   Upload,
   Search,
-  CheckCircle2,
-  Eye,
-  FileText,
-  Plus,
-  Image as ImageIcon,
-  ShieldCheck
+  Eye
 } from "lucide-react";
 
 const DocumentsPage = () => {
   const { documents, addDocument, customers } = useFinance();
-  const { isAdmin } = useAuth();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [docTypeFilter, setDocTypeFilter] = useState("ALL");

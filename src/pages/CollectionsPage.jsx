@@ -3,19 +3,17 @@ import { useFinance } from "../context/FinanceContext";
 import { useAuth } from "../context/AuthContext";
 import { formatCurrency, formatDate } from "../utils/formatters";
 import {
-  Receipt,
   Search,
   Calendar,
   SlidersHorizontal,
-  User,
-  Building,
-  Printer,
   Trash2,
-  PlusCircle
+  Pencil,
+  X,
+  Save
 } from "lucide-react";
 
 const CollectionsPage = () => {
-  const { collections, deleteCollection, settings, setCurrentReceipt, setIsReceiptOpen } = useFinance();
+  const { collections, updateCollection, deleteCollection } = useFinance();
   const { isAdmin, activeDivisionFilter, setActiveDivisionFilter, userDivision } = useAuth();
 
   // Date Filter: 'today', 'yesterday', or custom date string 'YYYY-MM-DD'
@@ -29,6 +27,32 @@ const CollectionsPage = () => {
 
   // Search Filter (customer name, customer ID, employee name, employee ID)
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Edit Collection Modal State (Admin only)
+  const [editingCollection, setEditingCollection] = useState(null);
+  const [editAmount, setEditAmount] = useState("");
+  const [editPaymentMethod, setEditPaymentMethod] = useState("Cash");
+  const [editRemarks, setEditRemarks] = useState("");
+
+  const handleOpenEdit = (col) => {
+    setEditingCollection(col);
+    setEditAmount(col.amount);
+    setEditPaymentMethod(col.paymentMethod || "Cash");
+    setEditRemarks(col.remarks || "");
+  };
+
+  const handleSaveEdit = (e) => {
+    e.preventDefault();
+    if (!editingCollection || !editAmount || Number(editAmount) <= 0) return;
+
+    updateCollection(editingCollection.id, {
+      amount: Number(editAmount),
+      paymentMethod: editPaymentMethod,
+      remarks: editRemarks
+    });
+
+    setEditingCollection(null);
+  };
 
   const activeDateStr =
     dateFilterMode === "today"
@@ -210,12 +234,13 @@ const CollectionsPage = () => {
         )}
       </div>
 
-      {/* 5. COLLECTION RECORDS (Desktop Table + Mobile Cards) */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
-        {/* Desktop Table View (hidden on mobile) */}
-        <div className="hidden md:block overflow-x-auto">
+      {/* Collection Register Container IN GREY CARD */}
+      <div className="bg-gray-100 rounded-3xl border border-gray-200 shadow-xs overflow-hidden p-2">
+
+        {/* Desktop View Table */}
+        <div className="hidden md:block overflow-x-auto bg-white rounded-2xl border border-gray-200">
           <table className="w-full text-left text-xs text-gray-800">
-            <thead className="bg-gray-50 uppercase text-[10px] font-extrabold text-gray-600 border-b border-gray-200">
+            <thead className="bg-gray-100/80 border-b border-gray-200 uppercase text-[10px] font-extrabold text-gray-700">
               <tr>
                 <th className="p-3.5 text-left">Customer Name</th>
                 <th className="p-3.5 text-center">Customer ID</th>
@@ -223,14 +248,14 @@ const CollectionsPage = () => {
                 <th className="p-3.5 text-right">Amount</th>
                 <th className="p-3.5 text-center">Payment Mode</th>
                 <th className="p-3.5 text-left">Collected By</th>
-                <th className="p-3.5 text-center">Receipt & Actions</th>
+                <th className="p-3.5 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 font-semibold">
               {filteredCollections.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-10 text-center text-gray-500 font-medium">
-                    No collection records found for {formatDate(activeDateStr)}.
+                    No collection records found.
                   </td>
                 </tr>
               ) : (
@@ -251,9 +276,7 @@ const CollectionsPage = () => {
                       {formatCurrency(col.amount)}
                     </td>
                     <td className="p-3.5 text-center text-gray-700 font-bold">
-                      <span className="px-2.5 py-1 rounded-lg bg-gray-100 border border-gray-200">
-                        {col.paymentMethod}
-                      </span>
+                      {col.paymentMethod}
                     </td>
                     <td className="p-3.5 text-left text-gray-700">
                       <div className="font-bold text-gray-900">{col.employeeName}</div>
@@ -262,30 +285,28 @@ const CollectionsPage = () => {
                       </div>
                     </td>
                     <td className="p-3.5 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        <button
-                          onClick={() => {
-                            setCurrentReceipt({ ...col, companyDetails: settings });
-                            setIsReceiptOpen(true);
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-extrabold hover:bg-blue-700 transition-all flex items-center justify-center gap-1 text-center"
-                          title="Print Receipt"
-                        >
-                          <Printer className="w-3.5 h-3.5" />
-                          <span>Print</span>
-                        </button>
-                        {isAdmin && (
+                      {isAdmin ? (
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            onClick={() => handleOpenEdit(col)}
+                            className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all cursor-pointer"
+                            title="Edit Collection"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
                           <button
                             onClick={() => {
                               if (confirm("Delete this collection record?")) deleteCollection(col.id);
                             }}
-                            className="p-1 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all"
-                            title="Delete"
+                            className="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all cursor-pointer"
+                            title="Delete Collection"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
-                        )}
-                      </div>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-gray-400 font-medium">Log Saved</span>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -294,27 +315,26 @@ const CollectionsPage = () => {
           </table>
         </div>
 
-        {/* Mobile Stacked Card View (block on mobile, hidden on desktop) */}
-        <div className="block md:hidden p-4 space-y-3">
+        {/* Mobile View: Cards */}
+        <div className="md:hidden divide-y divide-gray-100 bg-white rounded-2xl border border-gray-200">
           {filteredCollections.length === 0 ? (
-            <div className="p-8 text-center text-gray-500 font-medium">
-              No collection records found for {formatDate(activeDateStr)}.
+            <div className="p-8 text-center text-gray-500 font-medium text-xs">
+              No collection records found.
             </div>
           ) : (
             filteredCollections.map((col) => (
-              <div
-                key={col.id}
-                className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs space-y-2.5"
-              >
+              <div key={col.id} className="p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="font-extrabold text-gray-900 text-sm">{col.customerName}</h4>
-                    <span className="font-mono text-[11px] text-blue-600 font-bold">
-                      {col.customerId || "CUS001"} &bull; {col.division}
-                    </span>
-                  </div>
-                  <span className="text-lg font-extrabold text-emerald-600">
+                  <div className="font-extrabold text-gray-900 text-sm">{col.customerName}</div>
+                  <div className="text-emerald-700 font-extrabold text-sm font-mono">
                     {formatCurrency(col.amount)}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-gray-500 font-mono">
+                  <span>ID: {col.customerId || "CUS001"}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold">
+                    {col.division}
                   </span>
                 </div>
 
@@ -325,22 +345,124 @@ const CollectionsPage = () => {
                       Collected by {col.employeeName} ({col.employeeId || "EMP001"})
                     </span>
                   </div>
-                  <button
-                    onClick={() => {
-                      setCurrentReceipt({ ...col, companyDetails: settings });
-                      setIsReceiptOpen(true);
-                    }}
-                    className="px-2.5 py-1 bg-blue-600 text-white rounded-lg text-xs font-bold flex items-center gap-1"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>Receipt</span>
-                  </button>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => handleOpenEdit(col)}
+                        className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all cursor-pointer"
+                        title="Edit Collection"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (confirm("Delete this collection record?")) deleteCollection(col.id);
+                        }}
+                        className="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all cursor-pointer"
+                        title="Delete Collection"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))
           )}
         </div>
       </div>
+
+      {/* EDIT COLLECTION MODAL (ADMIN ONLY) */}
+      {editingCollection && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-gray-300 overflow-hidden my-auto animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="px-6 py-4 bg-gray-100 border-b border-gray-200 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-gray-900 font-extrabold text-base">
+                <Pencil className="w-5 h-5 text-blue-600" />
+                <span>Edit Collection Record</span>
+              </div>
+              <button
+                onClick={() => setEditingCollection(null)}
+                className="p-1.5 rounded-xl text-gray-500 hover:bg-gray-200 transition-all cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <form onSubmit={handleSaveEdit} className="p-6 space-y-4 text-xs font-bold text-gray-800">
+              {/* Customer Info Card */}
+              <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-1">
+                <div className="flex items-center justify-between text-gray-900">
+                  <span className="font-extrabold text-sm">{editingCollection.customerName}</span>
+                  <span className="font-mono text-xs font-extrabold bg-blue-200 text-blue-800 px-2 py-0.5 rounded-md">
+                    {editingCollection.customerId}
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-600 font-mono">Loan: {editingCollection.loanNumber}</p>
+              </div>
+
+              {/* Amount */}
+              <div className="space-y-1.5">
+                <label className="block font-extrabold text-gray-700">
+                  Collection Amount (₹) <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  value={editAmount}
+                  onChange={(e) => setEditAmount(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-extrabold text-sm text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Payment Method */}
+              <div className="space-y-1.5">
+                <label className="block font-extrabold text-gray-700">Payment Method</label>
+                <select
+                  value={editPaymentMethod}
+                  onChange={(e) => setEditPaymentMethod(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer text-xs"
+                >
+                  <option value="Cash">Cash</option>
+                  <option value="GPay">GPay</option>
+                </select>
+              </div>
+
+              {/* Remarks */}
+              <div className="space-y-1.5">
+                <label className="block font-extrabold text-gray-700">Remarks</label>
+                <input
+                  type="text"
+                  value={editRemarks}
+                  onChange={(e) => setEditRemarks(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs"
+                />
+              </div>
+
+              {/* Buttons */}
+              <div className="pt-4 flex justify-end gap-3 border-t border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => setEditingCollection(null)}
+                  className="px-5 py-2.5 rounded-xl border border-gray-300 font-bold text-gray-700 hover:bg-gray-100 transition-all text-center cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-800 hover:from-blue-700 hover:to-indigo-900 text-white font-extrabold shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 text-center cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Update Record</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

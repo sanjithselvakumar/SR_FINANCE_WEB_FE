@@ -1,5 +1,5 @@
 import React from "react";
-import { Calendar, User, SlidersHorizontal, RefreshCw } from "lucide-react";
+import { Calendar, User, RefreshCw } from "lucide-react";
 import SearchBar from "../common/SearchBar";
 
 const CollectionFilters = ({

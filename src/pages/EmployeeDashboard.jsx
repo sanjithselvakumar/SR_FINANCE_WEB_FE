@@ -7,15 +7,15 @@ import {
   CalendarCheck,
   FileEdit,
   Receipt,
-  Plus,
-  CheckCircle2,
-  Phone
+  PlusCircle,
+  X,
+  Save
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const EmployeeDashboard = () => {
   const { currentUser } = useAuth();
-  const { customers, collections, changeRequests, addCollection } = useFinance();
+  const { customers, loans, collections, changeRequests, addCollection } = useFinance();
   const navigate = useNavigate();
 
   const empDivision = currentUser?.division || "DIV1";
@@ -41,27 +41,42 @@ const EmployeeDashboard = () => {
   const todaysCollectionCount = todayCollections.length;
   const pendingRequestsCount = pendingRequests.length;
 
-  // Collection Entry Form State
-  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  // Add Collection Modal State
+  const [isAddCollectionOpen, setIsAddCollectionOpen] = useState(false);
+  const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [collectAmount, setCollectAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash");
-  const [remarks, setRemarks] = useState("");
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [remarks, setRemarks] = useState("Daily Collection");
 
-  const handleOpenCollect = (cust) => {
-    setSelectedCustomer(cust);
+  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
+  const activeLoan = selectedCustomer
+    ? loans.find(
+        (l) => l.customerId === selectedCustomer.id && (l.status === "Active" || l.status === "Overdue")
+      )
+    : null;
+
+  const handleOpenModal = () => {
+    setSelectedCustomerId("");
     setCollectAmount("");
+    setPaymentMethod("Cash");
     setRemarks("Daily Collection");
-    setIsModalOpen(true);
+    setIsAddCollectionOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsAddCollectionOpen(false);
   };
 
   const handleSaveCollection = (e) => {
     e.preventDefault();
-    if (!selectedCustomer || !collectAmount) return;
+    if (!selectedCustomer || !collectAmount || Number(collectAmount) <= 0) {
+      alert("Please select a customer and enter a valid collection amount.");
+      return;
+    }
 
     addCollection({
-      loanId: `LN-${selectedCustomer.id}`,
-      loanNumber: `SRF-LN-${selectedCustomer.id}`,
+      loanId: activeLoan ? activeLoan.id : `LN-${selectedCustomer.id}`,
+      loanNumber: activeLoan ? activeLoan.loanNumber : `SRF-LN-${selectedCustomer.id}`,
       customerId: selectedCustomer.id,
       customerName: selectedCustomer.name,
       division: selectedCustomer.assignedDivision,
@@ -69,10 +84,11 @@ const EmployeeDashboard = () => {
       employeeName: currentUser?.name || "Employee",
       amount: Number(collectAmount),
       paymentMethod,
-      remarks: remarks || "Daily Collection"
+      remarks: remarks || "Daily Collection",
+      showReceipt: false
     });
 
-    setIsModalOpen(false);
+    setIsAddCollectionOpen(false);
   };
 
   return (
@@ -90,11 +106,11 @@ const EmployeeDashboard = () => {
         </div>
 
         <button
-          onClick={() => navigate("/employee/customers")}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-800 hover:from-blue-700 hover:to-indigo-900 text-white text-xs font-extrabold shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 text-center"
+          onClick={handleOpenModal}
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-800 hover:from-blue-700 hover:to-indigo-900 text-white text-xs font-extrabold shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 text-center cursor-pointer"
         >
-          <Users className="w-4 h-4" />
-          <span>Find Customer</span>
+          <PlusCircle className="w-4 h-4" />
+          <span>Add Collection</span>
         </button>
       </div>
 
@@ -163,149 +179,171 @@ const EmployeeDashboard = () => {
         </div>
       </div>
 
-      {/* ASSIGNED ROUTE CUSTOMERS FOR QUICK COLLECTION */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-gray-100 p-6 rounded-3xl border border-gray-200 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-extrabold text-gray-900 text-base">Assigned Division Customers</h3>
-              <p className="text-xs text-gray-600 font-semibold">Click "Collect" to record payment</p>
-            </div>
-            <span className="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-extrabold rounded-full border border-blue-200">
-              {empDivision}
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {assignedCustomers.map((cust) => (
-              <div
-                key={cust.id}
-                className="p-4 rounded-2xl bg-white border border-gray-200 flex items-center justify-between gap-3 shadow-xs"
-              >
-                <div>
-                  <h4 className="font-extrabold text-gray-900 text-sm">{cust.name}</h4>
-                  <p className="font-mono text-xs text-blue-700 font-bold">{cust.id}</p>
-                  <p className="text-[11px] text-gray-500 font-semibold flex items-center gap-1 mt-0.5">
-                    <Phone className="w-3 h-3 text-blue-600" /> {cust.mobile}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => handleOpenCollect(cust)}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-1.5 shrink-0"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Collect</span>
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* LOGGED COLLECTIONS TODAY */}
-        <div className="bg-gray-100 p-6 rounded-3xl border border-gray-200 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-extrabold text-gray-900 text-base">Logged Receipts Today</h3>
-              <p className="text-xs text-gray-600 font-semibold">Shift activity register</p>
-            </div>
-            <CheckCircle2 className="w-5 h-5 text-blue-600" />
-          </div>
-
-          {todayCollections.length === 0 ? (
-            <div className="text-center py-12 text-gray-500 font-semibold text-xs bg-white rounded-2xl border border-gray-200">
-              No collections logged yet today. Select a customer to log collection!
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {todayCollections.map((col) => (
-                <div
-                  key={col.id}
-                  className="p-4 rounded-2xl bg-white border border-gray-200 flex items-center justify-between shadow-xs"
-                >
-                  <div>
-                    <span className="font-mono text-xs font-extrabold text-blue-700">
-                      {col.receiptNumber}
-                    </span>
-                    <h4 className="font-extrabold text-gray-900 text-xs">{col.customerName}</h4>
-                    <p className="text-[11px] text-gray-500 italic mt-0.5">{col.remarks}</p>
-                  </div>
-
-                  <div className="text-right">
-                    <span className="text-base font-extrabold text-gray-900 block">
-                      {formatCurrency(col.amount)}
-                    </span>
-                    <span className="text-[10px] text-blue-700 font-extrabold uppercase">{col.paymentMethod}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* QUICK COLLECTION MODAL */}
-      {isModalOpen && selectedCustomer && (
+      {/* ADD COLLECTION MODAL */}
+      {isAddCollectionOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-gray-300 p-6 space-y-4">
-            <h3 className="font-extrabold text-gray-900 text-base text-center">
-              Record Collection - {selectedCustomer.name}
-            </h3>
-            <p className="text-xs text-gray-600 text-center font-bold">
-              ID: <span className="font-mono text-blue-700">{selectedCustomer.id}</span>
-            </p>
-
-            <form onSubmit={handleSaveCollection} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold mb-1 text-gray-800 text-center">Collection Amount (₹) *</label>
-                <input
-                  type="number"
-                  value={collectAmount}
-                  onChange={(e) => setCollectAmount(e.target.value)}
-                  required
-                  placeholder="500"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-extrabold text-base text-blue-700 text-center focus:outline-none"
-                />
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-gray-300 overflow-hidden my-auto max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="px-6 py-4 bg-gray-100 border-b border-gray-200 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 text-gray-900 font-extrabold text-base">
+                <PlusCircle className="w-5 h-5 text-blue-600" />
+                <span>Record New Collection</span>
               </div>
+              <button
+                onClick={handleCloseModal}
+                className="p-1.5 rounded-xl text-gray-500 hover:bg-gray-200 transition-all cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-              <div>
-                <label className="block font-bold mb-1 text-gray-800 text-center">Payment Method</label>
+            {/* Modal Body Form */}
+            <form onSubmit={handleSaveCollection} className="p-6 space-y-4 text-xs font-bold text-gray-800 overflow-y-auto flex-1">
+              {/* Select Customer Dropdown */}
+              <div className="space-y-1.5">
+                <label className="block font-extrabold text-gray-700">
+                  Select Customer <span className="text-rose-600">*</span>
+                </label>
                 <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-center focus:outline-none"
+                  value={selectedCustomerId}
+                  onChange={(e) => setSelectedCustomerId(e.target.value)}
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer text-xs"
                 >
-                  <option value="Cash">Cash</option>
-                  <option value="UPI (GPay / PhonePe)">UPI (GPay / PhonePe)</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                  <option value="Cheque">Cheque</option>
+                  <option value="">-- Select Customer --</option>
+                  {assignedCustomers.map((cust) => (
+                    <option key={cust.id} value={cust.id}>
+                      {cust.name} ({cust.id}) - Mobile: {cust.mobile}
+                    </option>
+                  ))}
                 </select>
               </div>
 
-              <div>
-                <label className="block font-bold mb-1 text-gray-800 text-center">Remarks</label>
+              {/* Selected Customer & Active Loan Summary Card */}
+              {selectedCustomer && (
+                <div className="p-4 bg-gradient-to-br from-blue-50/80 to-indigo-50/60 border border-blue-200 rounded-2xl space-y-3 text-xs">
+                  {/* Customer Top Header */}
+                  <div className="flex items-center justify-between border-b border-blue-200/60 pb-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-blue-600 text-white font-extrabold flex items-center justify-center text-xs shadow-xs shrink-0">
+                        {selectedCustomer.name.charAt(0)}
+                      </div>
+                      <div>
+                        <h4 className="font-extrabold text-gray-900 text-xs">{selectedCustomer.name}</h4>
+                        <p className="font-mono text-[11px] text-blue-700 font-bold mt-0.5">
+                          ID: {selectedCustomer.id} &bull; Div: {selectedCustomer.assignedDivision}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCustomerId("");
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-700 font-extrabold text-[11px] hover:bg-blue-200 transition-all cursor-pointer"
+                    >
+                      Change
+                    </button>
+                  </div>
+
+                  {/* Customer Contact & Occupation Info */}
+                  <div className="grid grid-cols-2 gap-2 text-[11px] font-bold text-gray-700">
+                    <div>
+                      <span className="text-gray-500 font-semibold block">Mobile:</span>
+                      <span className="text-gray-900">{selectedCustomer.mobile}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 font-semibold block">Occupation:</span>
+                      <span className="text-gray-900">{selectedCustomer.occupation || "N/A"}</span>
+                    </div>
+                  </div>
+
+                  {/* Active Loan Details */}
+                  {activeLoan ? (
+                    <div className="bg-white p-3 rounded-xl border border-blue-200 space-y-2 mt-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-gray-700">Active Loan:</span>
+                        <span className="font-mono font-extrabold text-blue-800">{activeLoan.loanNumber}</span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-[11px] font-extrabold pt-2 border-t border-gray-100">
+                        <div>
+                          <span className="text-gray-500 text-[10px] block font-semibold">Total Loan</span>
+                          <span className="text-gray-900">{formatCurrency(activeLoan.totalPayable)}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500 text-[10px] block font-semibold">Paid Amount</span>
+                          <span className="text-emerald-700">{formatCurrency(activeLoan.paidAmount)}</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-gray-500 text-[10px] block font-semibold">Remaining</span>
+                          <span className="text-rose-700">{formatCurrency(activeLoan.remainingBalance)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-gray-500 italic bg-white p-2.5 rounded-xl border border-gray-200">
+                      No active loan linked. Collection will record under customer profile.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Collection Amount (₹) */}
+              <div className="space-y-1.5">
+                <label className="block font-extrabold text-gray-700">
+                  Collection Amount (₹) <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  value={collectAmount}
+                  onChange={(e) => setCollectAmount(e.target.value)}
+                  placeholder="Enter amount (e.g. 500)"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-extrabold text-sm text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Payment Method */}
+              <div className="space-y-1.5">
+                <label className="block font-extrabold text-gray-700">Payment Method</label>
+                <select
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer text-xs"
+                >
+                  <option value="Cash">Cash</option>
+                  <option value="GPay">GPay</option>
+                </select>
+              </div>
+
+              {/* Remarks */}
+              <div className="space-y-1.5">
+                <label className="block font-extrabold text-gray-700">Remarks</label>
                 <input
                   type="text"
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="e.g. Daily collection"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 focus:outline-none text-center"
+                  placeholder="Daily Collection"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs"
                 />
               </div>
 
-              <div className="pt-4 flex justify-center gap-2 border-t border-gray-200">
+              {/* Modal Buttons */}
+              <div className="pt-4 flex justify-end gap-3 border-t border-gray-200 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-gray-300 font-bold text-gray-700 hover:bg-gray-100 text-center"
+                  onClick={handleCloseModal}
+                  className="px-5 py-2.5 rounded-xl border border-gray-300 font-bold text-gray-700 hover:bg-gray-100 transition-all text-center cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-800 text-white font-extrabold shadow-md shadow-blue-500/20 hover:from-blue-700 hover:to-indigo-900 text-center flex items-center justify-center gap-2"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-800 hover:from-blue-700 hover:to-indigo-900 text-white font-extrabold shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 text-center cursor-pointer"
                 >
-                  Save & Generate Receipt
+                  <Save className="w-4 h-4" />
+                  <span>Save</span>
                 </button>
               </div>
             </form>

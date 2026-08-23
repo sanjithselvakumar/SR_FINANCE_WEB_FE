@@ -1,7 +1,7 @@
 // Initial Mock Data for SR Finance Management System
 
 export const INITIAL_COMPANY_SETTINGS = {
-  companyName: "SR FINANCE SERVICES",
+  companyName: "SR FINANCE",
   tagline: "Trusted Microfinance & Financial Growth Partner",
   mobile: "+91 98765 43210",
   email: "support@srfinance.com",

@@ -1,15 +1,15 @@
 import React from "react";
 import CollectionCard from "./CollectionCard";
 import EmptyState from "../common/EmptyState";
-import { Receipt } from "lucide-react";
+import { DollarSign } from "lucide-react";
 
-const CollectionList = ({ collections, onPrint, onDelete, isAdmin = false }) => {
+const CollectionList = ({ collections, onDelete, isAdmin = false }) => {
   if (!collections || collections.length === 0) {
     return (
       <EmptyState
-        icon={Receipt}
+        icon={DollarSign}
         title="No Collection Records Found"
-        message="No collection receipts match your filter criteria."
+        message="No collections match your filter criteria."
       />
     );
   }
@@ -20,7 +20,6 @@ const CollectionList = ({ collections, onPrint, onDelete, isAdmin = false }) => 
         <CollectionCard
           key={col.id}
           collection={col}
-          onPrint={onPrint}
           onDelete={onDelete}
           isAdmin={isAdmin}
         />

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useFinance } from "../context/FinanceContext";
 import { useAuth } from "../context/AuthContext";
 import { formatCurrency, formatDate, getStatusBadgeClass } from "../utils/formatters";
-import { Landmark, Plus, Search, Calendar, FileCheck, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import LoanFormModal from "../components/forms/LoanFormModal";
 
 const LoansPage = () => {

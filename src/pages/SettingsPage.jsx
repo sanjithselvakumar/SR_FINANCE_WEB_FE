@@ -1,16 +1,13 @@
 import React, { useState } from "react";
 import { useFinance } from "../context/FinanceContext";
 import {
-  Settings as SettingsIcon,
   Building,
   Sliders,
   Percent,
-  Receipt,
   Database,
   MessageSquare,
   Save,
   Download,
-  ShieldCheck,
   CheckCircle2
 } from "lucide-react";
 

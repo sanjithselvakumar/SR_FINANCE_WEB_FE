@@ -1,13 +1,13 @@
-import React, { useState } from "react";
+import React from "react";
 import { useFinance } from "../context/FinanceContext";
 import { useAuth } from "../context/AuthContext";
 import { formatCurrency, formatDate } from "../utils/formatters";
-import { CalendarCheck, Printer, CheckCircle2, Search, Plus } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const TodayCollectionPage = () => {
-  const { collections, setCurrentReceipt, setIsReceiptOpen, settings } = useFinance();
-  const { currentUser, userDivision } = useAuth();
+  const { collections } = useFinance();
+  const { userDivision } = useAuth();
   const navigate = useNavigate();
 
   const todayStr = new Date().toISOString().split("T")[0];
@@ -32,7 +32,7 @@ const TodayCollectionPage = () => {
 
         <button
           onClick={() => navigate("/collections")}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-800 hover:from-blue-700 hover:to-indigo-900 text-white text-xs font-extrabold shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 text-center"
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-800 hover:from-blue-700 hover:to-indigo-900 text-white text-xs font-extrabold shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 text-center cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Add New Collection</span>
@@ -55,7 +55,7 @@ const TodayCollectionPage = () => {
 
         <div className="bg-gray-100 p-6 rounded-3xl border border-gray-200 shadow-xs flex items-center justify-between">
           <div>
-            <span className="text-xs text-gray-600 font-extrabold block">Total Receipts Issued</span>
+            <span className="text-xs text-gray-600 font-extrabold block">Total Collections Count</span>
             <h2 className="text-3xl font-extrabold text-gray-900 mt-1">
               {todayCollections.length}
             </h2>
@@ -66,29 +66,28 @@ const TodayCollectionPage = () => {
         </div>
       </div>
 
-      {/* TODAY'S RECEIPTS TABLE IN GREY CARD */}
+      {/* TODAY'S COLLECTIONS TABLE IN GREY CARD */}
       <div className="bg-gray-100 rounded-3xl border border-gray-200 shadow-xs overflow-hidden p-2">
         <div className="p-4 border-b border-gray-200">
-          <h3 className="font-extrabold text-gray-900 text-base">Receipts Register</h3>
+          <h3 className="font-extrabold text-gray-900 text-base">Today's Collections Log</h3>
         </div>
 
         <div className="overflow-x-auto bg-white rounded-2xl border border-gray-200">
           <table className="w-full text-left text-xs text-gray-800">
             <thead className="bg-gray-100 uppercase text-[10px] font-extrabold text-gray-700 border-b border-gray-200">
               <tr>
-                <th className="p-3 text-center">Receipt No</th>
+                <th className="p-3 text-center">Collection ID</th>
                 <th className="p-3 text-center">Customer Name</th>
                 <th className="p-3 text-center">Loan No</th>
                 <th className="p-3 text-center">Amount</th>
                 <th className="p-3 text-center">Payment Mode</th>
                 <th className="p-3 text-center">Remarks</th>
-                <th className="p-3 text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200 font-bold">
               {todayCollections.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-12 text-center text-gray-500 font-semibold">
+                  <td colSpan={6} className="p-12 text-center text-gray-500 font-semibold">
                     No collections recorded yet today. Click "Add New Collection" to start!
                   </td>
                 </tr>
@@ -105,18 +104,6 @@ const TodayCollectionPage = () => {
                     </td>
                     <td className="p-3 text-center">{col.paymentMethod}</td>
                     <td className="p-3 text-center italic text-gray-500">{col.remarks}</td>
-                    <td className="p-3 text-center">
-                      <button
-                        onClick={() => {
-                          setCurrentReceipt({ ...col, companyDetails: settings });
-                          setIsReceiptOpen(true);
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-extrabold hover:bg-blue-700 transition-all inline-flex items-center justify-center gap-1.5 text-xs text-center"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>Print</span>
-                      </button>
-                    </td>
                   </tr>
                 ))
               )}

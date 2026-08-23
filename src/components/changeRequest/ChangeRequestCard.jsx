@@ -1,5 +1,4 @@
-import React from "react";
-import { Check, X, Clock, User, FileEdit } from "lucide-react";
+import { Check, X } from "lucide-react";
 import StatusBadge from "../common/StatusBadge";
 
 const ChangeRequestCard = ({ request, isAdmin = false, onApprove, onReject }) => {
