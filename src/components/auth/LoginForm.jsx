@@ -12,7 +12,7 @@ const LoginForm = ({ identifier, setIdentifier, password, setPassword }) => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setErrorMessage("");
 
@@ -27,23 +27,23 @@ const LoginForm = ({ identifier, setIdentifier, password, setPassword }) => {
 
     setIsLoading(true);
 
-    setTimeout(() => {
-      const res = login(identifier, password);
+    try {
+      const res = await login(identifier, password);
       setIsLoading(false);
 
-      if (res.success) {
-        // Role-based routing as per requirement:
-        // Admin -> /admin
-        // Employee -> /employee
+      if (res && res.success) {
         if (res.user?.role === "ADMIN") {
           navigate("/admin");
         } else {
           navigate("/employee");
         }
       } else {
-        setErrorMessage(res.message || "Invalid credentials. Please try again.");
+        setErrorMessage(res?.message || "Invalid credentials. Please try again.");
       }
-    }, 350);
+    } catch (err) {
+      setIsLoading(false);
+      setErrorMessage("An error occurred during login. Please try again.");
+    }
   };
 
   const togglePasswordVisibility = (e) => {

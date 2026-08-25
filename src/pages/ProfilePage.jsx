@@ -93,7 +93,7 @@ const ProfilePage = () => {
             {currentUser?.name || "SR Finance Admin"}
           </h2>
           <p className="text-xs text-gray-500 font-semibold mt-0.5">
-            {currentUser?.email || "admin@srfinance.com"}
+            {currentUser?.email || "admin@gmail.com"}
           </p>
           <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-extrabold text-xs">
             <span role="img" aria-label="crown">👑</span>

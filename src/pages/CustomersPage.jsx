@@ -52,16 +52,23 @@ const CustomersPage = () => {
     setIsFormModalOpen(true);
   };
 
-  const handleDelete = (id, name, e) => {
+  const handleDelete = async (cust, e) => {
     e.stopPropagation();
-    if (confirm(`Are you sure you want to deactivate customer ${name} (${id})?`)) {
-      deleteCustomer(id);
+    const custId = cust.customerId || cust.id;
+    const custName = cust.name;
+    if (confirm(`Are you sure you want to deactivate customer ${custName} (${custId})?`)) {
+      await deleteCustomer(cust.rawId || custId);
     }
   };
 
-  const getAgentName = (empId) => {
-    const emp = employees.find((e) => e.id === empId);
-    return emp ? emp.name : empId || "Unassigned";
+  const getAgentName = (cust) => {
+    if (cust.assignedEmployeeName) return cust.assignedEmployeeName;
+    const empId = cust.assignedEmployeeId;
+    if (!empId) return "Unassigned";
+    const emp = employees.find(
+      (e) => e.id === empId || e.rawId === Number(empId) || e.employeeId === empId || e.id === `EMP${empId}`
+    );
+    return emp ? emp.name : `Agent #${empId}`;
   };
 
   return (
@@ -169,8 +176,8 @@ const CustomersPage = () => {
               ) : (
                 visibleCustomers.map((cust) => (
                   <tr
-                    key={cust.id}
-                    onClick={() => navigate(`/customers/${cust.id}`)}
+                    key={cust.id || cust.customerId}
+                    onClick={() => navigate(`/customers/${cust.id || cust.customerId}`)}
                     className="hover:bg-gray-50 transition-all cursor-pointer"
                   >
                     <td className="p-3.5 text-left font-extrabold text-gray-900">
@@ -190,21 +197,21 @@ const CustomersPage = () => {
                     </td>
 
                     <td className="p-3.5 text-center font-mono font-bold text-blue-600">
-                      {cust.id}
+                      {cust.customerId || cust.id}
                     </td>
 
                     <td className="p-3.5 text-center text-gray-800 font-bold">
-                      {cust.mobile}
+                      {cust.phone || cust.mobile || "—"}
                     </td>
 
                     <td className="p-3.5 text-center">
                       <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold border border-blue-200">
-                        {cust.assignedDivision}
+                        {cust.assignedDivision || cust.division || (cust.divisionId ? `DIV${cust.divisionId}` : "DIV1")}
                       </span>
                     </td>
 
-                    <td className="p-3.5 text-left text-gray-700">
-                      {getAgentName(cust.assignedEmployeeId)}
+                    <td className="p-3.5 text-left text-gray-700 font-semibold">
+                      {getAgentName(cust)}
                     </td>
 
                     <td className="p-3.5 text-left text-gray-600 truncate max-w-xs">
@@ -214,7 +221,7 @@ const CustomersPage = () => {
                     <td className="p-3.5 text-center" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-2">
                         <button
-                          onClick={() => navigate(`/customers/${cust.id}`)}
+                          onClick={() => navigate(`/customers/${cust.id || cust.customerId}`)}
                           className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all"
                           title="View Details"
                         >
@@ -225,14 +232,14 @@ const CustomersPage = () => {
                             <button
                               onClick={(e) => handleOpenEditModal(cust, e)}
                               className="p-1.5 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all"
-                              title="Edit"
+                              title="Edit Customer"
                             >
                               <Edit className="w-4 h-4" />
                             </button>
                             <button
-                              onClick={(e) => handleDelete(cust.id, cust.name, e)}
+                              onClick={(e) => handleDelete(cust, e)}
                               className="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all"
-                              title="Remove/Deactivate"
+                              title="Remove/Deactivate Customer"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -256,8 +263,8 @@ const CustomersPage = () => {
           ) : (
             visibleCustomers.map((cust) => (
               <div
-                key={cust.id}
-                onClick={() => navigate(`/customers/${cust.id}`)}
+                key={cust.id || cust.customerId}
+                onClick={() => navigate(`/customers/${cust.id || cust.customerId}`)}
                 className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs space-y-2.5 cursor-pointer"
               >
                 <div className="flex items-center justify-between">
@@ -270,20 +277,20 @@ const CustomersPage = () => {
                     <div>
                       <h4 className="font-extrabold text-gray-900 text-sm">{cust.name}</h4>
                       <span className="font-mono text-[11px] text-blue-600 font-bold">
-                        {cust.id} &bull; {cust.assignedDivision}
+                        {cust.customerId || cust.id} &bull; {cust.assignedDivision || cust.division || "DIV1"}
                       </span>
                     </div>
                   </div>
 
                   <span className="text-xs font-bold text-gray-600">
-                    📞 {cust.mobile}
+                    📞 {cust.phone || cust.mobile || "—"}
                   </span>
                 </div>
 
                 <div className="text-xs text-gray-600 space-y-1 pt-1 border-t border-gray-100">
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Agent:</span>
-                    <span className="font-bold text-gray-900">{getAgentName(cust.assignedEmployeeId)}</span>
+                    <span className="font-bold text-gray-900">{getAgentName(cust)}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Address:</span>
@@ -296,7 +303,7 @@ const CustomersPage = () => {
                   onClick={(e) => e.stopPropagation()}
                 >
                   <button
-                    onClick={() => navigate(`/customers/${cust.id}`)}
+                    onClick={() => navigate(`/customers/${cust.id || cust.customerId}`)}
                     className="px-2.5 py-1 text-xs font-bold text-blue-600 bg-blue-50 rounded-lg flex items-center gap-1"
                   >
                     <Eye className="w-3.5 h-3.5" />
@@ -313,7 +320,7 @@ const CustomersPage = () => {
                         <span>Edit</span>
                       </button>
                       <button
-                        onClick={(e) => handleDelete(cust.id, cust.name, e)}
+                        onClick={(e) => handleDelete(cust, e)}
                         className="px-2.5 py-1 text-xs font-bold text-rose-600 bg-rose-50 rounded-lg flex items-center gap-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -327,6 +334,7 @@ const CustomersPage = () => {
           )}
         </div>
       </div>
+
 
       {/* Customer Form Modal */}
       <CustomerFormModal

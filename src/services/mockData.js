@@ -20,11 +20,12 @@ export const INITIAL_COMPANY_SETTINGS = {
 export const INITIAL_EMPLOYEES = [
   {
     id: "EMP1001",
-    name: "Vikram Sharma",
+    employeeId: "ADMIN001",
+    name: "SR Finance Admin",
     mobile: "+91 98111 22334",
-    email: "vikram.admin@srfinance.com",
-    username: "admin",
-    password: "password123",
+    email: "admin@gmail.com",
+    username: "admin@gmail.com",
+    password: "admin123",
     role: "ADMIN",
     division: "ALL", // Admin views all
     status: "Active",
@@ -32,43 +33,34 @@ export const INITIAL_EMPLOYEES = [
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150"
   },
   {
-    id: "EMP1002",
-    name: "Rajesh Kumar",
+    id: "EMP1",
+    employeeId: "EMP1",
+    name: "Kavi",
     mobile: "+91 98222 33445",
-    email: "rajesh.div1@srfinance.com",
-    username: "emp_div1",
+    email: "kavi@srfinance.com",
+    username: "EMP1",
     password: "password123",
     role: "EMPLOYEE",
     division: "DIV1",
+    divisionId: 1,
     status: "Active",
     joinedDate: "2024-03-01",
     avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150"
   },
   {
-    id: "EMP1003",
-    name: "Priya Patel",
+    id: "EMP2",
+    employeeId: "EMP2",
+    name: "Subramani",
     mobile: "+91 98333 44556",
-    email: "priya.div2@srfinance.com",
-    username: "emp_div2",
-    password: "password123",
+    email: "subramani@srfinance.com",
+    username: "EMP2",
+    password: "password321",
     role: "EMPLOYEE",
     division: "DIV2",
+    divisionId: 2,
     status: "Active",
     joinedDate: "2024-05-10",
     avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150"
-  },
-  {
-    id: "EMP1004",
-    name: "Amit Verma",
-    mobile: "+91 98444 55667",
-    email: "amit.div1@srfinance.com",
-    username: "amit_d1",
-    password: "password123",
-    role: "EMPLOYEE",
-    division: "DIV1",
-    status: "Inactive",
-    joinedDate: "2024-06-20",
-    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150"
   }
 ];
 
