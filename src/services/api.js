@@ -88,6 +88,16 @@ export const createCollectionApi = async (collectionData) => {
   return res.data;
 };
 
+export const updateCollectionApi = async (collectionData) => {
+  const res = await api.post("/collections", { action: "update", ...collectionData });
+  return res.data;
+};
+
+export const deleteCollectionApi = async (id, collectionId) => {
+  const res = await api.post("/collections", { action: "delete", id, collectionId });
+  return res.data;
+};
+
 // --- EMPLOYEES API ---
 export const getEmployeesApi = async (params = {}) => {
   const res = await api.get("/employees", { params });

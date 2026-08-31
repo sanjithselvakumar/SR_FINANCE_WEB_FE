@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        target: 'http://127.0.0.1/SR_FINANCE_WEB_BE',
         changeOrigin: true,
         secure: false,
         configure: (proxy) => {

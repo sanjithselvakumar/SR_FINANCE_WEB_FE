@@ -41,11 +41,11 @@ const CollectionsPage = () => {
     setEditRemarks(col.remarks || "");
   };
 
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingCollection || !editAmount || Number(editAmount) <= 0) return;
 
-    updateCollection(editingCollection.id, {
+    await updateCollection(editingCollection.id, {
       amount: Number(editAmount),
       paymentMethod: editPaymentMethod,
       remarks: editRemarks
@@ -295,8 +295,10 @@ const CollectionsPage = () => {
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button
-                            onClick={() => {
-                              if (confirm("Delete this collection record?")) deleteCollection(col.id);
+                            onClick={async () => {
+                              if (confirm("Delete this collection record?")) {
+                                await deleteCollection(col.id);
+                              }
                             }}
                             className="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all cursor-pointer"
                             title="Delete Collection"
@@ -355,8 +357,10 @@ const CollectionsPage = () => {
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={() => {
-                          if (confirm("Delete this collection record?")) deleteCollection(col.id);
+                        onClick={async () => {
+                          if (confirm("Delete this collection record?")) {
+                            await deleteCollection(col.id);
+                          }
                         }}
                         className="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all cursor-pointer"
                         title="Delete Collection"

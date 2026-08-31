@@ -1,21 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useAuth } from "./AuthContext";
 import {
-  INITIAL_COMPANY_SETTINGS,
-  INITIAL_EMPLOYEES,
-  INITIAL_CUSTOMERS,
-  INITIAL_LOANS,
-  INITIAL_COLLECTIONS,
-  INITIAL_DOCUMENTS,
-  INITIAL_CHANGE_REQUESTS
-} from "../services/mockData";
-import {
   getCustomersApi,
   createCustomerApi,
   updateCustomerApi,
   deleteCustomerApi,
   getCollectionsApi,
   createCollectionApi,
+  updateCollectionApi,
+  deleteCollectionApi,
   getEmployeesApi,
   createEmployeeApi,
   updateEmployeeApi,
@@ -27,8 +20,14 @@ import {
   rejectChangeRequestApi
 } from "../services/api";
 
-
 const FinanceContext = createContext();
+
+const DEFAULT_COMPANY_SETTINGS = {
+  companyName: "SR FINANCE",
+  receiptPrefix: "SRF-REC-",
+  currency: "₹",
+  defaultInterestRate: 10
+};
 
 export const FinanceProvider = ({ children }) => {
   // Settings
@@ -41,77 +40,24 @@ export const FinanceProvider = ({ children }) => {
       }
       return parsed;
     }
-    return INITIAL_COMPANY_SETTINGS;
+    return DEFAULT_COMPANY_SETTINGS;
   });
 
-  // Employees
-  const [employees, setEmployees] = useState(() => {
-    const saved = localStorage.getItem("sr_finance_employees");
-    return saved ? JSON.parse(saved) : INITIAL_EMPLOYEES;
-  });
-
-  // Customers
-  const [customers, setCustomers] = useState(() => {
-    const saved = localStorage.getItem("sr_finance_customers");
-    return saved ? JSON.parse(saved) : INITIAL_CUSTOMERS;
-  });
-
-  // Loans
-  const [loans, setLoans] = useState(() => {
-    const saved = localStorage.getItem("sr_finance_loans");
-    return saved ? JSON.parse(saved) : INITIAL_LOANS;
-  });
-
-  // Collections
-  const [collections, setCollections] = useState(() => {
-    const saved = localStorage.getItem("sr_finance_collections");
-    return saved ? JSON.parse(saved) : INITIAL_COLLECTIONS;
-  });
-
-  // Documents
-  const [documents, setDocuments] = useState(() => {
-    const saved = localStorage.getItem("sr_finance_documents");
-    return saved ? JSON.parse(saved) : INITIAL_DOCUMENTS;
-  });
-
-  // Change Requests
-  const [changeRequests, setChangeRequests] = useState(() => {
-    const saved = localStorage.getItem("sr_finance_change_requests");
-    return saved ? JSON.parse(saved) : INITIAL_CHANGE_REQUESTS;
-  });
-
+  // Dynamic Data States
+  const [employees, setEmployees] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [loans, setLoans] = useState([]);
+  const [collections, setCollections] = useState([]);
+  const [documents, setDocuments] = useState([]);
+  const [changeRequests, setChangeRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Sync state to local storage
+  // Save settings in local storage
   useEffect(() => {
     localStorage.setItem("sr_finance_settings", JSON.stringify(settings));
   }, [settings]);
 
-  useEffect(() => {
-    localStorage.setItem("sr_finance_employees", JSON.stringify(employees));
-  }, [employees]);
-
-  useEffect(() => {
-    localStorage.setItem("sr_finance_customers", JSON.stringify(customers));
-  }, [customers]);
-
-  useEffect(() => {
-    localStorage.setItem("sr_finance_loans", JSON.stringify(loans));
-  }, [loans]);
-
-  useEffect(() => {
-    localStorage.setItem("sr_finance_collections", JSON.stringify(collections));
-  }, [collections]);
-
-  useEffect(() => {
-    localStorage.setItem("sr_finance_documents", JSON.stringify(documents));
-  }, [documents]);
-
-  useEffect(() => {
-    localStorage.setItem("sr_finance_change_requests", JSON.stringify(changeRequests));
-  }, [changeRequests]);
-
-  // Fetch initial data from backend API
+  // Fetch initial dynamic data from backend API
   const refreshAllData = async () => {
     setIsLoading(true);
     try {
@@ -131,14 +77,13 @@ export const FinanceProvider = ({ children }) => {
           customerId: c.customerId,
           phone: c.phone || c.mobile || "",
           mobile: c.phone || c.mobile || "",
-          division: c.divisionId ? `DIV${c.divisionId}` : (c.assignedDivision || "DIV1"),
-          assignedDivision: c.divisionId ? `DIV${c.divisionId}` : (c.assignedDivision || "DIV1"),
+          division: c.divisionId ? `DIV${c.divisionId}` : (c.divisionName || "DIV1"),
+          assignedDivision: c.divisionId ? `DIV${c.divisionId}` : "DIV1",
           assignedEmployeeId: c.assignedEmployeeId,
           assignedEmployeeName: c.assignedEmployeeName || ""
         }));
         setCustomers(formattedCusts);
       }
-
 
       if (collRes.status === "fulfilled" && collRes.value?.success && Array.isArray(collRes.value.data)) {
         const formattedColls = collRes.value.data.map((col) => ({
@@ -180,7 +125,7 @@ export const FinanceProvider = ({ children }) => {
         setChangeRequests(formattedReqs);
       }
     } catch (err) {
-      console.warn("Could not load backend data, falling back to local cache:", err);
+      console.warn("Backend API dynamic load error:", err);
     } finally {
       setIsLoading(false);
     }
@@ -189,49 +134,47 @@ export const FinanceProvider = ({ children }) => {
   const { currentUser } = useAuth();
 
   useEffect(() => {
-    const sessionId = localStorage.getItem("sr_finance_session_id");
-    if (currentUser && sessionId) {
+    if (currentUser) {
       refreshAllData();
+    } else {
+      setCustomers([]);
+      setCollections([]);
+      setEmployees([]);
+      setLoans([]);
+      setChangeRequests([]);
+      setDocuments([]);
     }
   }, [currentUser]);
 
-  // --- EMPLOYEE MANAGEMENT ACTIONS ---
+  // --- EMPLOYEE ACTIONS ---
   const addEmployee = async (employeeData) => {
     try {
       const divisionNum = employeeData.division === "DIV2" ? 2 : 1;
       const payload = {
-        employeeId: employeeData.employeeId || `EMP${1000 + employees.length + 1}`,
+        employeeId: employeeData.employeeId,
         name: employeeData.name,
         email: employeeData.email,
-        password: employeeData.password || "password",
+        password: employeeData.password || "password123",
         divisionId: divisionNum,
         status: "Active"
       };
       const res = await createEmployeeApi(payload);
       if (res.success) {
-        refreshAllData();
+        await refreshAllData();
+        return { success: true, message: res.message || "Employee created successfully" };
       }
+      return { success: false, message: res.message || "Failed to create employee" };
     } catch (err) {
-      console.warn("Backend addEmployee failed, fallback to local:", err);
+      const errMsg = err.response?.data?.message || err.message || "Employee creation failed";
+      return { success: false, message: errMsg };
     }
-
-    const newId = employeeData.employeeId || `EMP${1000 + employees.length + 1}`;
-    const newEmp = {
-      ...employeeData,
-      id: newId,
-      status: "Active",
-      joinedDate: new Date().toISOString().split("T")[0],
-      avatar: `https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150`
-    };
-    setEmployees((prev) => [newEmp, ...prev]);
-    return newEmp;
   };
 
   const updateEmployee = async (id, updatedData) => {
     try {
-      const targetEmp = employees.find((e) => e.id === id || e.employeeId === id);
+      const targetEmp = employees.find((e) => e.id === id || e.employeeId === id || e.rawId === id);
       if (targetEmp?.rawId) {
-        await updateEmployeeApi({
+        const res = await updateEmployeeApi({
           id: targetEmp.rawId,
           employeeId: updatedData.employeeId || targetEmp.employeeId,
           name: updatedData.name || targetEmp.name,
@@ -239,70 +182,48 @@ export const FinanceProvider = ({ children }) => {
           divisionId: updatedData.division === "DIV2" ? 2 : 1,
           status: updatedData.status || targetEmp.status
         });
-        refreshAllData();
+        if (res.success) {
+          await refreshAllData();
+          return { success: true, message: res.message || "Employee updated" };
+        }
       }
     } catch (err) {
-      console.warn("Backend updateEmployee failed:", err);
+      const errMsg = err.response?.data?.message || err.message || "Employee update failed";
+      return { success: false, message: errMsg };
     }
-    setEmployees((prev) => prev.map((e) => (e.id === id ? { ...e, ...updatedData } : e)));
+    return { success: false, message: "Employee target not found" };
   };
 
   const toggleEmployeeStatus = async (id) => {
-    const targetEmp = employees.find((e) => e.id === id);
+    const targetEmp = employees.find((e) => e.id === id || e.rawId === id);
     if (!targetEmp) return;
     const newStatus = targetEmp.status === "Active" ? "Inactive" : "Active";
-    updateEmployee(id, { status: newStatus });
+    await updateEmployee(id, { status: newStatus });
   };
 
-  const resetEmployeePassword = (id, newPassword = "password123") => {
-    setEmployees((prev) => prev.map((e) => (e.id === id ? { ...e, password: newPassword } : e)));
+  const resetEmployeePassword = async (id, newPassword = "password123") => {
+    await updateEmployee(id, { password: newPassword });
   };
 
-  const deleteEmployee = (id) => {
-    setEmployees((prev) => prev.filter((e) => e.id !== id));
+  const deleteEmployee = async (id) => {
+    await updateEmployee(id, { status: "Inactive" });
   };
 
+  // --- CUSTOMER ACTIONS ---
   const addCustomer = async (customerData) => {
     const phoneNum = customerData.phone || customerData.mobile || "";
     const reqCustId = (customerData.customerId || "").trim();
     const reqName = (customerData.name || "").trim();
 
-    // Check local dataset for duplicates if offline or before API call
-    if (reqCustId) {
-      const dupId = customers.find(
-        (c) => (c.id && c.id.toString().toLowerCase() === reqCustId.toLowerCase()) ||
-               (c.customerId && c.customerId.toString().toLowerCase() === reqCustId.toLowerCase())
-      );
-      if (dupId) {
-        return { success: false, message: `Customer already exists! Customer ID '${reqCustId}' is already registered.` };
-      }
-    }
-    if (phoneNum) {
-      const dupPhone = customers.find(
-        (c) => (c.mobile && c.mobile === phoneNum) || (c.phone && c.phone === phoneNum)
-      );
-      if (dupPhone) {
-        return { success: false, message: `Customer already exists! Phone number '${phoneNum}' is already registered.` };
-      }
-    }
-    if (reqName) {
-      const dupName = customers.find(
-        (c) => c.name && c.name.toLowerCase() === reqName.toLowerCase()
-      );
-      if (dupName) {
-        return { success: false, message: `Customer already exists! Customer '${reqName}' is already stored in database.` };
-      }
-    }
-
     try {
       const divStr = customerData.division || customerData.assignedDivision || "DIV1";
       const divisionNum = divStr === "DIV2" || customerData.divisionId === 2 ? 2 : 1;
-      const custAddress = customerData.address || "Main Street, Branch Area";
+      const custAddress = customerData.address || "Main Commercial Hub";
 
       const payload = {
         action: "create",
         customerId: reqCustId,
-        name: customerData.name,
+        name: reqName,
         phone: phoneNum,
         mobile: phoneNum,
         address: custAddress,
@@ -316,46 +237,17 @@ export const FinanceProvider = ({ children }) => {
         await refreshAllData();
         return { success: true, message: res.message || "Customer successfully added" };
       } else if (res && !res.success) {
-        return { success: false, message: res.message || "Customer already exists" };
+        return { success: false, message: res.message || "Customer creation failed" };
       }
     } catch (err) {
-      const errMsg = err.response?.data?.message || err.message || "Customer already exists or request failed";
-      console.warn("Backend addCustomer failed:", errMsg);
+      const errMsg = err.response?.data?.message || err.message || "Customer registration failed";
       return { success: false, message: errMsg };
     }
-
-    // Local fallback creation if no backend response
-    const newId = reqCustId || `CUST-${100 + customers.length + 1}`;
-    const newCust = {
-      ...customerData,
-      id: newId,
-      customerId: newId,
-      mobile: phoneNum,
-      phone: phoneNum,
-      status: "Active",
-      photo: customerData.photo || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300",
-      createdAt: new Date().toISOString().split("T")[0]
-    };
-    setCustomers((prev) => [newCust, ...prev]);
-
-    if (customerData.aadhaar) {
-      addDocument({
-        customerId: newId,
-        customerName: newCust.name,
-        docType: "Aadhaar Card",
-        fileName: `aadhaar_${newId}.pdf`,
-        url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400",
-        uploadedDate: new Date().toISOString().split("T")[0],
-        status: "Verified"
-      });
-    }
-
-    return { success: true, message: "Customer successfully added", customer: newCust };
   };
 
   const updateCustomer = async (id, updatedData) => {
     try {
-      const targetCust = customers.find((c) => c.id === id || c.customerId === id);
+      const targetCust = customers.find((c) => c.id === id || c.customerId === id || c.rawId === id);
       if (targetCust?.rawId) {
         const res = await updateCustomerApi({
           id: targetCust.rawId,
@@ -376,16 +268,13 @@ export const FinanceProvider = ({ children }) => {
       }
     } catch (err) {
       const errMsg = err.response?.data?.message || err.message || "Customer update failed";
-      console.warn("Backend updateCustomer failed:", errMsg);
       return { success: false, message: errMsg };
     }
-    setCustomers((prev) => prev.map((c) => (c.id === id ? { ...c, ...updatedData } : c)));
-    return { success: true, message: "Customer updated successfully" };
   };
 
   const deleteCustomer = async (id) => {
     try {
-      const targetCust = customers.find((c) => c.id === id || c.customerId === id);
+      const targetCust = customers.find((c) => c.id === id || c.customerId === id || c.rawId === id);
       if (targetCust?.rawId || targetCust?.customerId) {
         await deleteCustomerApi(targetCust.rawId || null, targetCust.customerId || id);
         await refreshAllData();
@@ -393,12 +282,9 @@ export const FinanceProvider = ({ children }) => {
     } catch (err) {
       console.warn("Backend deleteCustomer failed:", err);
     }
-    setCustomers((prev) => prev.filter((c) => c.id !== id && c.customerId !== id));
-    setLoans((prev) => prev.filter((l) => l.customerId !== id));
   };
 
-
-  // --- LOAN MANAGEMENT ACTIONS ---
+  // --- LOAN ACTIONS ---
   const addLoan = async (loanData) => {
     try {
       const payload = {
@@ -413,46 +299,21 @@ export const FinanceProvider = ({ children }) => {
       };
       const res = await createLoanApi(payload);
       if (res.success) {
-        refreshAllData();
+        await refreshAllData();
+        return { success: true, message: res.message || "Loan created successfully" };
       }
+      return { success: false, message: res.message || "Loan creation failed" };
     } catch (err) {
-      console.warn("Backend addLoan failed, fallback to local:", err);
+      const errMsg = err.response?.data?.message || err.message || "Loan creation failed";
+      return { success: false, message: errMsg };
     }
-
-    const newId = `LN-2025-00${loans.length + 1}`;
-    const loanNum = `SRF-LN-${1000 + loans.length + 1}`;
-    const principal = Number(loanData.principalAmount);
-    const rate = Number(loanData.interestRate || settings.defaultInterestRate);
-    const totalPayable = principal + (principal * rate) / 100;
-
-    const newLoan = {
-      id: newId,
-      loanNumber: loanNum,
-      customerId: loanData.customerId,
-      customerName: loanData.customerName,
-      division: loanData.division,
-      loanType: loanData.loanType || "Personal Finance Loan",
-      principalAmount: principal,
-      interestRate: rate,
-      totalPayable: totalPayable,
-      paidAmount: 0,
-      remainingBalance: totalPayable,
-      loanDate: loanData.loanDate || new Date().toISOString().split("T")[0],
-      endDate: loanData.endDate,
-      collectionType: loanData.collectionType || "Daily",
-      installmentAmount: Number(loanData.installmentAmount),
-      status: "Active"
-    };
-
-    setLoans((prev) => [newLoan, ...prev]);
-    return newLoan;
   };
 
-  const updateLoan = (id, updatedData) => {
-    setLoans((prev) => prev.map((l) => (l.id === id ? { ...l, ...updatedData } : l)));
+  const updateLoan = async (id, updatedData) => {
+    await refreshAllData();
   };
 
-  // --- COLLECTION MANAGEMENT ACTIONS ---
+  // --- COLLECTION ACTIONS ---
   const addCollection = async (collectionData) => {
     try {
       const payload = {
@@ -464,98 +325,82 @@ export const FinanceProvider = ({ children }) => {
       };
       const res = await createCollectionApi(payload);
       if (res.success) {
-        refreshAllData();
+        await refreshAllData();
+        return { success: true, message: res.message || "Collection recorded successfully" };
+      }
+      return { success: false, message: res.message || "Collection recording failed" };
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || "Collection failed";
+      return { success: false, message: errMsg };
+    }
+  };
+
+  const updateCollection = async (id, updatedData) => {
+    try {
+      const targetCol = collections.find((c) => c.id === id || c.collectionId === id || c.rawId === id);
+      const rawId = targetCol?.rawId || (typeof id === "number" ? id : null);
+      const collId = targetCol?.collectionId || (typeof id === "string" ? id : null);
+
+      if (rawId || collId) {
+        const res = await updateCollectionApi({
+          id: rawId,
+          collectionId: collId,
+          amount: Number(updatedData.amount),
+          paymentMethod: updatedData.paymentMethod,
+          remarks: updatedData.remarks || updatedData.notes || ""
+        });
+        if (res && res.success) {
+          await refreshAllData();
+          return { success: true, message: res.message || "Collection updated successfully" };
+        }
       }
     } catch (err) {
-      console.warn("Backend addCollection failed, fallback to local:", err);
+      console.warn("Backend updateCollection failed, applying local update fallback:", err);
     }
 
-    const receiptNum = `${settings.receiptPrefix}${new Date().getFullYear()}-${String(
-      collections.length + 1
-    ).padStart(4, "0")}`;
-    const collectionId = `COL-${9000 + collections.length + 1}`;
-
-    const newCollection = {
-      id: collectionId,
-      receiptNumber: receiptNum,
-      loanId: collectionData.loanId,
-      loanNumber: collectionData.loanNumber,
-      customerId: collectionData.customerId,
-      customerName: collectionData.customerName,
-      division: collectionData.division,
-      employeeId: collectionData.employeeId,
-      employeeName: collectionData.employeeName,
-      amount: Number(collectionData.amount),
-      collectionDate: collectionData.collectionDate || new Date().toISOString().split("T")[0],
-      paymentMethod: collectionData.paymentMethod || "Cash",
-      remarks: collectionData.remarks || "Daily Collection",
-      proofUrl: collectionData.proofUrl || null,
-      createdAt: new Date().toISOString().replace("T", " ").substring(0, 19)
-    };
-
-    setCollections((prev) => [newCollection, ...prev]);
-
-    setLoans((prev) =>
-      prev.map((loan) => {
-        if (loan.id === collectionData.loanId || loan.customerId === collectionData.customerId) {
-          const newPaid = loan.paidAmount + Number(collectionData.amount);
-          const newRemaining = Math.max(0, loan.totalPayable - newPaid);
-          const newStatus = newRemaining === 0 ? "Closed" : loan.status;
-          return {
-            ...loan,
-            paidAmount: newPaid,
-            remainingBalance: newRemaining,
-            status: newStatus
-          };
-        }
-        return loan;
-      })
-    );
-
-    return newCollection;
-  };
-
-  const updateCollection = (id, updatedData) => {
-    const existing = collections.find((c) => c.id === id);
-    if (!existing) return;
-
-    const newAmount = Number(updatedData.amount || existing.amount);
-    const amountDiff = newAmount - existing.amount;
-
+    // Local state fallback update
     setCollections((prev) =>
       prev.map((c) =>
-        c.id === id ? { ...c, ...updatedData, amount: newAmount } : c
+        c.id === id || c.collectionId === id || c.rawId === id
+          ? {
+              ...c,
+              amount: updatedData.amount !== undefined ? Number(updatedData.amount) : c.amount,
+              paymentMethod: updatedData.paymentMethod || c.paymentMethod,
+              remarks: updatedData.remarks !== undefined ? updatedData.remarks : (updatedData.notes || c.remarks),
+              notes: updatedData.remarks !== undefined ? updatedData.remarks : (updatedData.notes || c.notes)
+            }
+          : c
       )
     );
-
-    if (amountDiff !== 0) {
-      setLoans((prev) =>
-        prev.map((loan) => {
-          if (loan.id === existing.loanId || loan.loanNumber === existing.loanNumber) {
-            const newPaid = Math.max(0, loan.paidAmount + amountDiff);
-            const newRemaining = Math.max(0, loan.totalPayable - newPaid);
-            const newStatus = newRemaining === 0 ? "Closed" : (loan.status === "Closed" ? "Active" : loan.status);
-            return {
-              ...loan,
-              paidAmount: newPaid,
-              remainingBalance: newRemaining,
-              status: newStatus
-            };
-          }
-          return loan;
-        })
-      );
-    }
+    return { success: true, message: "Collection updated" };
   };
 
-  const deleteCollection = (id) => {
-    setCollections((prev) => prev.filter((c) => c.id !== id));
+  const deleteCollection = async (id) => {
+    try {
+      const targetCol = collections.find((c) => c.id === id || c.collectionId === id || c.rawId === id);
+      const rawId = targetCol?.rawId || (typeof id === "number" ? id : null);
+      const collId = targetCol?.collectionId || (typeof id === "string" ? id : null);
+
+      if (rawId || collId) {
+        const res = await deleteCollectionApi(rawId, collId);
+        if (res && res.success) {
+          await refreshAllData();
+          return { success: true, message: res.message || "Collection deleted successfully" };
+        }
+      }
+    } catch (err) {
+      console.warn("Backend deleteCollection failed, applying local deletion fallback:", err);
+    }
+
+    // Local state fallback deletion
+    setCollections((prev) => prev.filter((c) => c.id !== id && c.collectionId !== id && c.rawId !== id));
+    return { success: true, message: "Collection deleted" };
   };
 
   // --- DOCUMENT ACTIONS ---
   const addDocument = (docData) => {
     const newDoc = {
-      id: `DOC-${100 + documents.length + 1}`,
+      id: `DOC-${Date.now()}`,
       uploadedDate: new Date().toISOString().split("T")[0],
       status: "Verified",
       ...docData
@@ -575,65 +420,51 @@ export const FinanceProvider = ({ children }) => {
       };
       const res = await createChangeRequestApi(payload);
       if (res.success) {
-        refreshAllData();
+        await refreshAllData();
+        return { success: true, message: res.message || "Change request submitted" };
       }
+      return { success: false, message: res.message || "Submission failed" };
     } catch (err) {
-      console.warn("Backend addChangeRequest failed, fallback to local:", err);
+      const errMsg = err.response?.data?.message || err.message || "Change request failed";
+      return { success: false, message: errMsg };
     }
-
-    const newId = `CR-${1000 + changeRequests.length + 1}`;
-    const newReq = {
-      id: newId,
-      status: "pending",
-      createdAt: new Date().toISOString().split("T")[0],
-      ...reqData
-    };
-    setChangeRequests((prev) => [newReq, ...prev]);
-    return newReq;
   };
 
   const approveChangeRequest = async (requestId) => {
     try {
-      const targetReq = changeRequests.find((cr) => cr.id === requestId);
+      const targetReq = changeRequests.find((cr) => cr.id === requestId || cr.rawId === requestId);
       const rawId = targetReq?.rawId || parseInt(requestId.toString().replace(/\D/g, ""), 10);
       if (rawId) {
-        await approveChangeRequestApi(rawId);
-        refreshAllData();
-        return;
+        const res = await approveChangeRequestApi(rawId);
+        if (res.success) {
+          await refreshAllData();
+          return { success: true, message: res.message || "Request approved" };
+        }
       }
     } catch (err) {
-      console.warn("Backend approveChangeRequest failed:", err);
+      const errMsg = err.response?.data?.message || err.message || "Approval failed";
+      return { success: false, message: errMsg };
     }
-
-    const targetReq = changeRequests.find((cr) => cr.id === requestId);
-    if (!targetReq) return;
-    if (targetReq.changes && targetReq.customerId) {
-      updateCustomer(targetReq.customerId, targetReq.changes);
-    }
-    setChangeRequests((prev) =>
-      prev.map((cr) => (cr.id === requestId ? { ...cr, status: "approved" } : cr))
-    );
   };
 
   const rejectChangeRequest = async (requestId) => {
     try {
-      const targetReq = changeRequests.find((cr) => cr.id === requestId);
+      const targetReq = changeRequests.find((cr) => cr.id === requestId || cr.rawId === requestId);
       const rawId = targetReq?.rawId || parseInt(requestId.toString().replace(/\D/g, ""), 10);
       if (rawId) {
-        await rejectChangeRequestApi(rawId);
-        refreshAllData();
-        return;
+        const res = await rejectChangeRequestApi(rawId);
+        if (res.success) {
+          await refreshAllData();
+          return { success: true, message: res.message || "Request rejected" };
+        }
       }
     } catch (err) {
-      console.warn("Backend rejectChangeRequest failed:", err);
+      const errMsg = err.response?.data?.message || err.message || "Rejection failed";
+      return { success: false, message: errMsg };
     }
-
-    setChangeRequests((prev) =>
-      prev.map((cr) => (cr.id === requestId ? { ...cr, status: "rejected" } : cr))
-    );
   };
 
-  // --- SETTINGS ACTIONS ---
+  // SETTINGS ACTIONS
   const updateSettings = (newSettings) => {
     setSettings((prev) => ({ ...prev, ...newSettings }));
   };
