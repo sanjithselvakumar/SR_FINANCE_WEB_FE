@@ -9,8 +9,10 @@ import {
   Trash2,
   Pencil,
   X,
-  Save
+  Save,
+  FileSpreadsheet
 } from "lucide-react";
+import { exportCollectionsToExcel } from "../utils/excelUtils";
 
 const CollectionsPage = () => {
   const { collections, updateCollection, deleteCollection } = useFinance();
@@ -104,6 +106,17 @@ const CollectionsPage = () => {
             View and monitor customer collections.
           </p>
         </div>
+
+        {isAdmin && (
+          <button
+            onClick={() => exportCollectionsToExcel(filteredCollections, activeDateStr)}
+            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            title="Export filtered collection records to Excel"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>EXPORT EXCEL</span>
+          </button>
+        )}
       </div>
 
       {/* 2. DATE FILTER CONTROL */}

@@ -8,9 +8,13 @@ import {
   Edit,
   Trash2,
   Eye,
-  SlidersHorizontal
+  SlidersHorizontal,
+  FileSpreadsheet,
+  Upload
 } from "lucide-react";
 import CustomerFormModal from "../components/forms/CustomerFormModal";
+import ImportCustomerModal from "../components/forms/ImportCustomerModal";
+import { exportCustomersToExcel } from "../utils/excelUtils";
 
 const CustomersPage = () => {
   const { customers, deleteCustomer, employees } = useFinance();
@@ -19,6 +23,7 @@ const CustomersPage = () => {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [customerToEdit, setCustomerToEdit] = useState(null);
 
   // Scoped customer dataset based on division filter and search query
@@ -85,13 +90,33 @@ const CustomersPage = () => {
         </div>
 
         {isAdmin && (
-          <button
-            onClick={handleOpenAddModal}
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-1.5"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>+ ADD CUSTOMER</span>
-          </button>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              onClick={() => exportCustomersToExcel(visibleCustomers, employees)}
+              className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              title="Export visible customer list to Excel sheet"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>EXPORT EXCEL</span>
+            </button>
+
+            <button
+              onClick={() => setIsImportModalOpen(true)}
+              className="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              title="Import customers from Excel or CSV file"
+            >
+              <Upload className="w-4 h-4" />
+              <span>IMPORT CUSTOMERS</span>
+            </button>
+
+            <button
+              onClick={handleOpenAddModal}
+              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>+ ADD CUSTOMER</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -341,6 +366,12 @@ const CustomersPage = () => {
         isOpen={isFormModalOpen}
         onClose={() => setIsFormModalOpen(false)}
         customerToEdit={customerToEdit}
+      />
+
+      {/* Import Customer Modal */}
+      <ImportCustomerModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
       />
     </div>
   );

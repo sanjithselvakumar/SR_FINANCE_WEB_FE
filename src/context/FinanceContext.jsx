@@ -30,6 +30,8 @@ const DEFAULT_COMPANY_SETTINGS = {
 };
 
 export const FinanceProvider = ({ children }) => {
+  const { currentUser } = useAuth();
+
   // Settings
   const [settings, setSettings] = useState(() => {
     const saved = localStorage.getItem("sr_finance_settings");
@@ -61,10 +63,11 @@ export const FinanceProvider = ({ children }) => {
   const refreshAllData = async () => {
     setIsLoading(true);
     try {
+      const isAdminUser = currentUser?.role === "ADMIN";
       const [custRes, collRes, empRes, loanRes, reqRes] = await Promise.allSettled([
         getCustomersApi(),
         getCollectionsApi(),
-        getEmployeesApi(),
+        isAdminUser ? getEmployeesApi() : Promise.resolve({ success: true, data: [] }),
         getLoansApi(),
         getChangeRequestsApi()
       ]);
@@ -130,8 +133,6 @@ export const FinanceProvider = ({ children }) => {
       setIsLoading(false);
     }
   };
-
-  const { currentUser } = useAuth();
 
   useEffect(() => {
     if (currentUser) {

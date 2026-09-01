@@ -198,9 +198,9 @@ const EmployeeDashboard = () => {
             </div>
 
             {/* Modal Body Form */}
-            <form onSubmit={handleSaveCollection} className="p-6 space-y-4 text-xs font-bold text-gray-800 overflow-y-auto flex-1">
+            <form onSubmit={handleSaveCollection} className="p-6 space-y-4 text-xs font-bold text-gray-800 overflow-y-auto flex-1 min-w-0">
               {/* Select Customer Dropdown */}
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <label className="block font-extrabold text-gray-700">
                   Select Customer <span className="text-rose-600">*</span>
                 </label>
@@ -208,12 +208,12 @@ const EmployeeDashboard = () => {
                   value={selectedCustomerId}
                   onChange={(e) => setSelectedCustomerId(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer text-xs"
+                  className="w-full max-w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer text-xs truncate"
                 >
                   <option value="">-- Select Customer --</option>
                   {assignedCustomers.map((cust) => (
                     <option key={cust.id} value={cust.id}>
-                      {cust.name} ({cust.id}) - Mobile: {cust.mobile}
+                      {cust.name} ({cust.id})
                     </option>
                   ))}
                 </select>
