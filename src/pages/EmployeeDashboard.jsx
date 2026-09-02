@@ -9,7 +9,8 @@ import {
   Receipt,
   PlusCircle,
   X,
-  Save
+  Save,
+  Search
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -44,11 +45,22 @@ const EmployeeDashboard = () => {
   // Add Collection Modal State
   const [isAddCollectionOpen, setIsAddCollectionOpen] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [customerSearchQuery, setCustomerSearchQuery] = useState("");
   const [collectAmount, setCollectAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [remarks, setRemarks] = useState("Daily Collection");
 
-  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
+  // Filter assigned customers based on search query
+  const searchedCustomers = assignedCustomers.filter((cust) => {
+    if (!customerSearchQuery.trim()) return true;
+    const q = customerSearchQuery.toLowerCase();
+    const matchName = cust.name?.toLowerCase().includes(q);
+    const matchId = (cust.id || cust.customerId || "").toLowerCase().includes(q);
+    const matchMobile = (cust.mobile || cust.phone || "").includes(q);
+    return matchName || matchId || matchMobile;
+  });
+
+  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId || c.customerId === selectedCustomerId);
   const activeLoan = selectedCustomer
     ? loans.find(
         (l) => l.customerId === selectedCustomer.id && (l.status === "Active" || l.status === "Overdue")
@@ -57,6 +69,7 @@ const EmployeeDashboard = () => {
 
   const handleOpenModal = () => {
     setSelectedCustomerId("");
+    setCustomerSearchQuery("");
     setCollectAmount("");
     setPaymentMethod("Cash");
     setRemarks("Daily Collection");
@@ -199,21 +212,39 @@ const EmployeeDashboard = () => {
 
             {/* Modal Body Form */}
             <form onSubmit={handleSaveCollection} className="p-6 space-y-4 text-xs font-bold text-gray-800 overflow-y-auto flex-1 min-w-0">
-              {/* Select Customer Dropdown */}
-              <div className="space-y-1.5 min-w-0">
+              {/* Customer Selection: Search Bar & Dropdown Select */}
+              <div className="space-y-2 min-w-0">
                 <label className="block font-extrabold text-gray-700">
                   Select Customer <span className="text-rose-600">*</span>
                 </label>
+                
+                {/* 1. Search Bar */}
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={customerSearchQuery}
+                    onChange={(e) => setCustomerSearchQuery(e.target.value)}
+                    placeholder="Search by name, ID, or phone..."
+                    className="w-full pl-9 pr-4 py-2 rounded-xl bg-gray-50 border border-gray-300 text-xs font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500"
+                  />
+                  <Search className="w-4 h-4 text-blue-600 absolute left-3 top-2.5" />
+                </div>
+
+                {/* 2. Dropdown Select Menu */}
                 <select
                   value={selectedCustomerId}
                   onChange={(e) => setSelectedCustomerId(e.target.value)}
                   required
                   className="w-full max-w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer text-xs truncate"
                 >
-                  <option value="">-- Select Customer --</option>
-                  {assignedCustomers.map((cust) => (
-                    <option key={cust.id} value={cust.id}>
-                      {cust.name} ({cust.id})
+                  <option value="">
+                    {searchedCustomers.length === 0
+                      ? "-- No customers match search --"
+                      : "-- Or Select Customer from Dropdown --"}
+                  </option>
+                  {searchedCustomers.map((cust) => (
+                    <option key={cust.id || cust.customerId} value={cust.id || cust.customerId}>
+                      {cust.name} ({cust.customerId || cust.id}) &bull; {cust.mobile || cust.phone}
                     </option>
                   ))}
                 </select>

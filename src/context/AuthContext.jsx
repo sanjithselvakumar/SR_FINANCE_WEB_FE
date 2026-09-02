@@ -5,26 +5,52 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem("sr_finance_user");
-    return saved ? JSON.parse(saved) : null;
+    const adminSaved = sessionStorage.getItem("sr_finance_admin_user");
+    if (adminSaved) return JSON.parse(adminSaved);
+
+    const empSaved = sessionStorage.getItem("sr_finance_employee_user");
+    if (empSaved) return JSON.parse(empSaved);
+
+    const genericSaved = sessionStorage.getItem("sr_finance_user");
+    return genericSaved ? JSON.parse(genericSaved) : null;
   });
 
   const [activeDivisionFilter, setActiveDivisionFilter] = useState(() => {
-    return localStorage.getItem("sr_finance_active_div") || "ALL";
+    return (
+      sessionStorage.getItem("sr_finance_admin_active_div") ||
+      sessionStorage.getItem("sr_finance_active_div") ||
+      "ALL"
+    );
   });
 
   useEffect(() => {
     if (currentUser) {
-      localStorage.setItem("sr_finance_user", JSON.stringify(currentUser));
+      const userJson = JSON.stringify(currentUser);
+      sessionStorage.setItem("sr_finance_user", userJson);
+
+      if (currentUser.role === "ADMIN") {
+        sessionStorage.setItem("sr_finance_admin_user", userJson);
+        sessionStorage.removeItem("sr_finance_employee_user");
+      } else if (currentUser.role === "EMPLOYEE") {
+        sessionStorage.setItem("sr_finance_employee_user", userJson);
+        sessionStorage.removeItem("sr_finance_admin_user");
+      }
     } else {
-      localStorage.removeItem("sr_finance_user");
-      localStorage.removeItem("sr_finance_session_id");
+      sessionStorage.removeItem("sr_finance_user");
+      sessionStorage.removeItem("sr_finance_admin_user");
+      sessionStorage.removeItem("sr_finance_employee_user");
+      sessionStorage.removeItem("sr_finance_session_id");
+      sessionStorage.removeItem("sr_finance_admin_session_id");
+      sessionStorage.removeItem("sr_finance_employee_session_id");
     }
   }, [currentUser]);
 
   useEffect(() => {
-    localStorage.setItem("sr_finance_active_div", activeDivisionFilter);
-  }, [activeDivisionFilter]);
+    if (currentUser?.role === "ADMIN") {
+      sessionStorage.setItem("sr_finance_admin_active_div", activeDivisionFilter);
+    }
+    sessionStorage.setItem("sr_finance_active_div", activeDivisionFilter);
+  }, [activeDivisionFilter, currentUser]);
 
   const login = async (identifier, password) => {
     if (!identifier || !password) {
@@ -59,8 +85,12 @@ export const AuthProvider = ({ children }) => {
       // Ignore logout network errors
     } finally {
       setCurrentUser(null);
-      localStorage.removeItem("sr_finance_user");
-      localStorage.removeItem("sr_finance_session_id");
+      sessionStorage.removeItem("sr_finance_user");
+      sessionStorage.removeItem("sr_finance_admin_user");
+      sessionStorage.removeItem("sr_finance_employee_user");
+      sessionStorage.removeItem("sr_finance_session_id");
+      sessionStorage.removeItem("sr_finance_admin_session_id");
+      sessionStorage.removeItem("sr_finance_employee_session_id");
     }
   };
 

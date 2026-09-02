@@ -21,6 +21,7 @@ const CustomersPage = () => {
   const { isAdmin, activeDivisionFilter, setActiveDivisionFilter, userDivision } = useAuth();
   const navigate = useNavigate();
 
+  const [selectedIds, setSelectedIds] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -46,6 +47,47 @@ const CustomersPage = () => {
     return true;
   });
 
+  const getCustKey = (cust) => String(cust.id || cust.customerId || cust.rawId);
+
+  const isAllSelected =
+    visibleCustomers.length > 0 &&
+    visibleCustomers.every((cust) => selectedIds.includes(getCustKey(cust)));
+
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      const allKeys = visibleCustomers.map((c) => getCustKey(c));
+      setSelectedIds(allKeys);
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleToggleSelect = (cust, e) => {
+    e.stopPropagation();
+    const key = getCustKey(cust);
+    setSelectedIds((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  const selectedCustomers = visibleCustomers.filter((c) =>
+    selectedIds.includes(getCustKey(c))
+  );
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (
+      confirm(
+        `Are you sure you want to deactivate/delete ${selectedIds.length} selected customer(s)?`
+      )
+    ) {
+      for (const cust of selectedCustomers) {
+        await deleteCustomer(cust.rawId || cust.customerId || cust.id);
+      }
+      setSelectedIds([]);
+    }
+  };
+
   const handleOpenAddModal = () => {
     setCustomerToEdit(null);
     setIsFormModalOpen(true);
@@ -63,6 +105,7 @@ const CustomersPage = () => {
     const custName = cust.name;
     if (confirm(`Are you sure you want to deactivate customer ${custName} (${custId})?`)) {
       await deleteCustomer(cust.rawId || custId);
+      setSelectedIds((prev) => prev.filter((k) => k !== getCustKey(cust)));
     }
   };
 
@@ -119,6 +162,45 @@ const CustomersPage = () => {
           </div>
         )}
       </div>
+
+      {/* BULK SELECTION ACTION TOOLBAR FOR ADMIN */}
+      {isAdmin && selectedIds.length > 0 && (
+        <div className="bg-gradient-to-r from-blue-900 to-indigo-900 text-white p-4 rounded-2xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2">
+            <span className="bg-blue-500 text-white text-xs font-extrabold px-3 py-1 rounded-lg">
+              {selectedIds.length} Selected
+            </span>
+            <span className="text-xs text-blue-100 font-semibold">
+              Select customer action:
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => exportCustomersToExcel(selectedCustomers, employees)}
+              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Export Selected ({selectedIds.length})</span>
+            </button>
+
+            <button
+              onClick={handleBulkDelete}
+              className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 rounded-xl text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete Selected ({selectedIds.length})</span>
+            </button>
+
+            <button
+              onClick={() => setSelectedIds([])}
+              className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-xl text-white text-xs font-bold transition-all cursor-pointer"
+            >
+              Deselect All
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 2. SEARCH & DIVISION FILTER BAR */}
       <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -182,6 +264,17 @@ const CustomersPage = () => {
           <table className="w-full text-left text-xs text-gray-800">
             <thead className="bg-gray-50 uppercase text-[10px] font-extrabold text-gray-600 border-b border-gray-200">
               <tr>
+                {isAdmin && (
+                  <th className="p-3.5 text-center w-10">
+                    <input
+                      type="checkbox"
+                      checked={isAllSelected}
+                      onChange={handleSelectAll}
+                      className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+                      title="Select / Deselect All Visible Customers"
+                    />
+                  </th>
+                )}
                 <th className="p-3.5 text-left">Customer Name</th>
                 <th className="p-3.5 text-center">Customer ID</th>
                 <th className="p-3.5 text-center">Phone</th>
@@ -194,86 +287,107 @@ const CustomersPage = () => {
             <tbody className="divide-y divide-gray-100 font-semibold">
               {visibleCustomers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-10 text-center text-gray-500 font-medium">
+                  <td colSpan={isAdmin ? 8 : 7} className="p-10 text-center text-gray-500 font-medium">
                     No customers found.
                   </td>
                 </tr>
               ) : (
-                visibleCustomers.map((cust) => (
-                  <tr
-                    key={cust.id || cust.customerId}
-                    onClick={() => navigate(`/customers/${cust.id || cust.customerId}`)}
-                    className="hover:bg-gray-50 transition-all cursor-pointer"
-                  >
-                    <td className="p-3.5 text-left font-extrabold text-gray-900">
-                      <div className="flex items-center gap-2.5">
-                        <img
-                          src={cust.photo || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"}
-                          alt={cust.name}
-                          className="w-8 h-8 rounded-full object-cover ring-2 ring-blue-600"
-                        />
-                        <div>
-                          <div className="font-extrabold text-gray-900">{cust.name}</div>
-                          {cust.occupation && (
-                            <div className="text-[10px] text-gray-500 font-normal">{cust.occupation}</div>
+                visibleCustomers.map((cust) => {
+                  const key = getCustKey(cust);
+                  const isSelected = selectedIds.includes(key);
+
+                  return (
+                    <tr
+                      key={cust.id || cust.customerId}
+                      onClick={() => navigate(`/customers/${cust.id || cust.customerId}`)}
+                      className={`transition-all cursor-pointer ${
+                        isSelected ? "bg-blue-50/70 hover:bg-blue-50" : "hover:bg-gray-50"
+                      }`}
+                    >
+                      {isAdmin && (
+                        <td
+                          className="p-3.5 text-center"
+                          onClick={(e) => handleToggleSelect(cust, e)}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={(e) => handleToggleSelect(cust, e)}
+                            className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+                          />
+                        </td>
+                      )}
+
+                      <td className="p-3.5 text-left font-extrabold text-gray-900">
+                        <div className="flex items-center gap-2.5">
+                          <img
+                            src={cust.photo || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"}
+                            alt={cust.name}
+                            className="w-8 h-8 rounded-full object-cover ring-2 ring-blue-600"
+                          />
+                          <div>
+                            <div className="font-extrabold text-gray-900">{cust.name}</div>
+                            {cust.occupation && (
+                              <div className="text-[10px] text-gray-500 font-normal">{cust.occupation}</div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="p-3.5 text-center font-mono font-bold text-blue-600">
+                        {cust.customerId || cust.id}
+                      </td>
+
+                      <td className="p-3.5 text-center text-gray-800 font-bold">
+                        {cust.phone || cust.mobile || "—"}
+                      </td>
+
+                      <td className="p-3.5 text-center">
+                        <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold border border-blue-200">
+                          {cust.assignedDivision || cust.division || (cust.divisionId ? `DIV${cust.divisionId}` : "DIV1")}
+                        </span>
+                      </td>
+
+                      <td className="p-3.5 text-left text-gray-700 font-semibold">
+                        {getAgentName(cust)}
+                      </td>
+
+                      <td className="p-3.5 text-left text-gray-600 truncate max-w-xs">
+                        {cust.address}
+                      </td>
+
+                      <td className="p-3.5 text-center" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => navigate(`/customers/${cust.id || cust.customerId}`)}
+                            className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all"
+                            title="View Details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          {isAdmin && (
+                            <>
+                              <button
+                                onClick={(e) => handleOpenEditModal(cust, e)}
+                                className="p-1.5 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all"
+                                title="Edit Customer"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={(e) => handleDelete(cust, e)}
+                                className="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all"
+                                title="Remove/Deactivate Customer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </>
                           )}
                         </div>
-                      </div>
-                    </td>
-
-                    <td className="p-3.5 text-center font-mono font-bold text-blue-600">
-                      {cust.customerId || cust.id}
-                    </td>
-
-                    <td className="p-3.5 text-center text-gray-800 font-bold">
-                      {cust.phone || cust.mobile || "—"}
-                    </td>
-
-                    <td className="p-3.5 text-center">
-                      <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold border border-blue-200">
-                        {cust.assignedDivision || cust.division || (cust.divisionId ? `DIV${cust.divisionId}` : "DIV1")}
-                      </span>
-                    </td>
-
-                    <td className="p-3.5 text-left text-gray-700 font-semibold">
-                      {getAgentName(cust)}
-                    </td>
-
-                    <td className="p-3.5 text-left text-gray-600 truncate max-w-xs">
-                      {cust.address}
-                    </td>
-
-                    <td className="p-3.5 text-center" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-center gap-2">
-                        <button
-                          onClick={() => navigate(`/customers/${cust.id || cust.customerId}`)}
-                          className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all"
-                          title="View Details"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        {isAdmin && (
-                          <>
-                            <button
-                              onClick={(e) => handleOpenEditModal(cust, e)}
-                              className="p-1.5 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all"
-                              title="Edit Customer"
-                            >
-                              <Edit className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={(e) => handleDelete(cust, e)}
-                              className="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all"
-                              title="Remove/Deactivate Customer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

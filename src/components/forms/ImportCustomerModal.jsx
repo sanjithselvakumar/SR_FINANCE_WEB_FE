@@ -64,37 +64,64 @@ const ImportCustomerModal = ({ isOpen, onClose }) => {
   const validRows = parsedRows.filter((r) => r.isValid);
   const invalidRowsCount = parsedRows.length - validRows.length;
 
-  const handleImportCustomers = async () => {
-    if (validRows.length === 0) return;
-
+  const runImportOnRows = async (rowsToProcess) => {
     setIsImporting(true);
     setParseError("");
     let successCount = 0;
     let failCount = 0;
     const errorsList = [];
+    const failedRowsList = [];
 
-    for (const row of validRows) {
+    for (const row of rowsToProcess) {
       try {
         const res = await addCustomer(row.data);
         if (res && res.success) {
           successCount++;
         } else {
           failCount++;
-          errorsList.push(`Row ${row.rowIndex} (${row.data.name}): ${res?.message || "Already exists"}`);
+          const msg = res?.message || "Import rejected by server";
+          errorsList.push(`Row ${row.rowIndex} (${row.data.name}): ${msg}`);
+          failedRowsList.push({ row, errorMsg: msg });
         }
       } catch (err) {
         failCount++;
-        errorsList.push(`Row ${row.rowIndex} (${row.data.name}): Import failed`);
+        const msg = err.message || "Import failed";
+        errorsList.push(`Row ${row.rowIndex} (${row.data.name}): ${msg}`);
+        failedRowsList.push({ row, errorMsg: msg });
       }
     }
 
     setIsImporting(false);
+    return { successCount, failCount, errorsList, failedRowsList };
+  };
+
+  const handleImportCustomers = async () => {
+    if (validRows.length === 0) return;
+
+    const result = await runImportOnRows(validRows);
+
     setImportSummary({
       totalProcessed: validRows.length,
-      successCount,
-      failCount,
-      errorsList
+      successCount: result.successCount,
+      failCount: result.failCount,
+      errorsList: result.errorsList,
+      failedRowsList: result.failedRowsList
     });
+  };
+
+  const handleRetryFailed = async () => {
+    if (!importSummary || !importSummary.failedRowsList || importSummary.failedRowsList.length === 0) return;
+
+    const rowsToRetry = importSummary.failedRowsList.map((f) => f.row);
+    const result = await runImportOnRows(rowsToRetry);
+
+    setImportSummary((prev) => ({
+      totalProcessed: prev.totalProcessed,
+      successCount: prev.successCount + result.successCount,
+      failCount: result.failCount,
+      errorsList: result.errorsList,
+      failedRowsList: result.failedRowsList
+    }));
   };
 
   return (
@@ -190,25 +217,62 @@ const ImportCustomerModal = ({ isOpen, onClose }) => {
           {importSummary && (
             <div className="space-y-4">
               <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-2">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
-                  <h4 className="font-extrabold text-base">Bulk Import Completed!</h4>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+                    <h4 className="font-extrabold text-base">Bulk Import Summary</h4>
+                  </div>
+                  {importSummary.failedRowsList?.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleRetryFailed}
+                      disabled={isImporting}
+                      className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                    >
+                      {isImporting ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Retrying...</span>
+                        </>
+                      ) : (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Retry Failed ({importSummary.failedRowsList.length})</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
+
                 <p className="font-semibold text-xs text-emerald-800">
                   Successfully imported <span className="font-extrabold text-emerald-950">{importSummary.successCount}</span> of {importSummary.totalProcessed} customer records.
                 </p>
+
                 {importSummary.failCount > 0 && (
                   <p className="font-extrabold text-rose-700 text-xs mt-1">
-                    {importSummary.failCount} record(s) could not be imported (e.g. duplicates or validation errors).
+                    {importSummary.failCount} record(s) were not imported yet. Click "Retry Failed" to attempt re-adding them.
                   </p>
                 )}
               </div>
 
               {importSummary.errorsList.length > 0 && (
-                <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200 space-y-2 max-h-40 overflow-y-auto">
-                  <h5 className="font-extrabold text-rose-700 uppercase tracking-wider text-[10px]">
-                    Import Exceptions Log
-                  </h5>
+                <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200 space-y-2 max-h-48 overflow-y-auto">
+                  <div className="flex items-center justify-between">
+                    <h5 className="font-extrabold text-rose-700 uppercase tracking-wider text-[10px]">
+                      Import Exceptions Log ({importSummary.errorsList.length})
+                    </h5>
+                    {importSummary.failedRowsList?.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleRetryFailed}
+                        disabled={isImporting}
+                        className="text-xs font-extrabold text-rose-600 hover:text-rose-800 underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Retry All Failed Rows</span>
+                      </button>
+                    )}
+                  </div>
                   <ul className="space-y-1 font-mono text-[11px] text-gray-700">
                     {importSummary.errorsList.map((err, idx) => (
                       <li key={idx}>&bull; {err}</li>
@@ -308,7 +372,37 @@ const ImportCustomerModal = ({ isOpen, onClose }) => {
             {importSummary ? "Close" : "Cancel"}
           </button>
 
-          {!importSummary && (
+          {importSummary ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="px-4 py-2.5 rounded-xl border border-gray-300 font-bold text-gray-700 hover:bg-gray-200 transition-all cursor-pointer text-xs"
+              >
+                Import Another File
+              </button>
+              {importSummary.failedRowsList?.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleRetryFailed}
+                  disabled={isImporting}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-700 hover:to-red-800 text-white font-extrabold shadow-md shadow-rose-500/20 transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer text-xs"
+                >
+                  {isImporting ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Retrying...</span>
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="w-4 h-4" />
+                      <span>Retry Failed Records ({importSummary.failedRowsList.length})</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          ) : (
             <div className="flex items-center gap-2">
               {parsedRows.length > 0 && (
                 <button

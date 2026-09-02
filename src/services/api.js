@@ -119,17 +119,14 @@ const postEndpoint = (name) => {
 
 api.interceptors.request.use(
   (config) => {
-
-    const sessionId = localStorage.getItem(
-      "sr_finance_session_id"
-    );
+    const sessionId =
+      sessionStorage.getItem("sr_finance_admin_session_id") ||
+      sessionStorage.getItem("sr_finance_employee_session_id") ||
+      sessionStorage.getItem("sr_finance_session_id");
 
     if (sessionId) {
-
       config.headers["X-Session-ID"] = sessionId;
-
-      config.headers["Authorization"] =
-        `Bearer ${sessionId}`;
+      config.headers["Authorization"] = `Bearer ${sessionId}`;
     }
 
     return config;
@@ -146,21 +143,21 @@ api.interceptors.request.use(
 // =========================================================
 
 api.interceptors.response.use(
-
   (response) => {
     return response;
   },
 
   (error) => {
-
     const status = error.response?.status;
 
     // Authentication expired
     if (status === 401) {
-
-      localStorage.removeItem(
-        "sr_finance_session_id"
-      );
+      sessionStorage.removeItem("sr_finance_session_id");
+      sessionStorage.removeItem("sr_finance_admin_session_id");
+      sessionStorage.removeItem("sr_finance_employee_session_id");
+      sessionStorage.removeItem("sr_finance_user");
+      sessionStorage.removeItem("sr_finance_admin_user");
+      sessionStorage.removeItem("sr_finance_employee_user");
     }
 
     // Don't spam console for common network errors.
@@ -171,7 +168,6 @@ api.interceptors.response.use(
       status !== 503 &&
       error.code !== "ERR_NETWORK"
     ) {
-
       console.warn(
         "API Error:",
         error.response?.data ||
@@ -210,11 +206,20 @@ export const loginApi = async (
     res.data?.success &&
     res.data?.data?.sessionId
   ) {
+    const sessId = res.data.data.sessionId;
+    const role = (res.data.data.user?.role || "").toUpperCase();
 
-    localStorage.setItem(
-      "sr_finance_session_id",
-      res.data.data.sessionId
-    );
+    sessionStorage.setItem("sr_finance_session_id", sessId);
+
+    if (role === "ADMIN") {
+      sessionStorage.setItem("sr_finance_admin_session_id", sessId);
+      sessionStorage.removeItem("sr_finance_employee_session_id");
+      sessionStorage.removeItem("sr_finance_employee_user");
+    } else if (role === "EMPLOYEE") {
+      sessionStorage.setItem("sr_finance_employee_session_id", sessId);
+      sessionStorage.removeItem("sr_finance_admin_session_id");
+      sessionStorage.removeItem("sr_finance_admin_user");
+    }
   }
 
   return res.data;
@@ -228,20 +233,18 @@ export const loginApi = async (
 export const logoutApi = async () => {
 
   try {
-
     await api.post(
       postEndpoint("logout")
     );
-
   } catch (err) {
-
     // Ignore logout API errors.
-
   } finally {
-
-    localStorage.removeItem(
-      "sr_finance_session_id"
-    );
+    sessionStorage.removeItem("sr_finance_session_id");
+    sessionStorage.removeItem("sr_finance_admin_session_id");
+    sessionStorage.removeItem("sr_finance_employee_session_id");
+    sessionStorage.removeItem("sr_finance_user");
+    sessionStorage.removeItem("sr_finance_admin_user");
+    sessionStorage.removeItem("sr_finance_employee_user");
   }
 };
 

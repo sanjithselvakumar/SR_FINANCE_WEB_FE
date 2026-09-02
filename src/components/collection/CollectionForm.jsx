@@ -100,11 +100,13 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4 text-xs font-bold">
-        {/* Customer Search */}
-        <div className="relative">
-          <label className="block mb-1 text-gray-800">
-            Customer Search (Name or ID) *
+        {/* Customer Search & Dropdown Select */}
+        <div className="space-y-2">
+          <label className="block mb-1 text-gray-800 font-extrabold">
+            Select Customer (Search or Pick from Dropdown) *
           </label>
+
+          {/* 1. Search Bar */}
           <div className="relative">
             <input
               type="text"
@@ -113,16 +115,32 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
                 setCustomerSearchQuery(e.target.value);
                 setSelectedLoan(null);
               }}
-              required
-              placeholder="Type customer name or ID..."
-              className="w-full pl-10 pr-4 py-3 rounded-2xl bg-white border border-gray-300 text-sm font-extrabold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Type customer name, ID, or phone..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-gray-300 text-xs font-extrabold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <Search className="w-5 h-5 text-blue-600 absolute left-3 top-3.5" />
+            <Search className="w-4 h-4 text-blue-600 absolute left-3 top-3" />
           </div>
 
-          {/* Search Dropdown */}
+          {/* 2. Dropdown Select Menu */}
+          <select
+            value={selectedLoan ? selectedLoan.customerId : ""}
+            onChange={(e) => {
+              const cust = filteredCustomers.find((c) => c.id === e.target.value || c.customerId === e.target.value);
+              if (cust) handleSelectCustomer(cust);
+            }}
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer text-xs"
+          >
+            <option value="">-- Or Pick Customer from Dropdown List --</option>
+            {filteredCustomers.map((cust) => (
+              <option key={cust.id || cust.customerId} value={cust.id || cust.customerId}>
+                {cust.name} ({cust.customerId || cust.id}) &bull; {cust.mobile || cust.phone}
+              </option>
+            ))}
+          </select>
+
+          {/* Search Dropdown matching suggestions */}
           {searchedCustomers.length > 0 && !selectedLoan && (
-            <div className="absolute left-0 right-0 mt-1 bg-white rounded-2xl shadow-xl border border-gray-300 max-h-48 overflow-y-auto z-40 p-2 space-y-1">
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-300 max-h-48 overflow-y-auto p-2 space-y-1 mt-1">
               {searchedCustomers.map((cust) => (
                 <div
                   key={cust.id}

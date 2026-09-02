@@ -276,8 +276,16 @@ export const FinanceProvider = ({ children }) => {
   const deleteCustomer = async (id) => {
     try {
       const targetCust = customers.find((c) => c.id === id || c.customerId === id || c.rawId === id);
-      if (targetCust?.rawId || targetCust?.customerId) {
-        await deleteCustomerApi(targetCust.rawId || null, targetCust.customerId || id);
+      const targetRawId = targetCust?.rawId || (typeof id === "number" ? id : null);
+      const targetCustId = targetCust?.customerId || (typeof id === "string" ? id : null);
+
+      // Optimistic local state removal
+      setCustomers((prev) =>
+        prev.filter((c) => c.id !== id && c.customerId !== id && c.rawId !== id && c.id !== targetCustId)
+      );
+
+      if (targetRawId || targetCustId) {
+        await deleteCustomerApi(targetRawId, targetCustId);
         await refreshAllData();
       }
     } catch (err) {

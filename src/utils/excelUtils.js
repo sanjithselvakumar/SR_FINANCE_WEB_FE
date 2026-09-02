@@ -144,7 +144,6 @@ export const parseCustomerExcelFile = (file) => {
           // Validation
           const errors = [];
           if (!name) errors.push("Missing Customer Name");
-          if (!customerId) errors.push("Missing Customer ID");
 
           const normalizedDivision = division.toString().toUpperCase().includes("2") ? "DIV2" : "DIV1";
 
