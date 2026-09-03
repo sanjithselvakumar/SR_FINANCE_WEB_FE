@@ -15,7 +15,8 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
     if (preselectedCustomer) {
       return (
         loans.find(
-          (l) => l.customerId === preselectedCustomer.id && (l.status === "Active" || l.status === "Overdue")
+          (l) => (l.customerId === preselectedCustomer.rawId || l.customerCode === preselectedCustomer.id || l.customerCode === preselectedCustomer.customerId) && 
+                 (l.status === "Active" || l.status === "Overdue")
         ) || null
       );
     }
@@ -46,7 +47,8 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
 
   const handleSelectCustomer = (cust) => {
     const foundLoan = loans.find(
-      (l) => l.customerId === cust.id && (l.status === "Active" || l.status === "Overdue")
+      (l) => (l.customerId === cust.rawId || l.customerCode === cust.id || l.customerCode === cust.customerId) && 
+             (l.status === "Active" || l.status === "Overdue")
     );
     if (foundLoan) {
       setSelectedLoan(foundLoan);
@@ -123,7 +125,7 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
 
           {/* 2. Dropdown Select Menu */}
           <select
-            value={selectedLoan ? selectedLoan.customerId : ""}
+            value={selectedLoan ? (selectedLoan.customerCode || selectedLoan.customerId) : ""}
             onChange={(e) => {
               const cust = filteredCustomers.find((c) => c.id === e.target.value || c.customerId === e.target.value);
               if (cust) handleSelectCustomer(cust);
@@ -166,7 +168,7 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
                 Loan #{selectedLoan.loanNumber}
               </span>
               <p className="font-extrabold text-gray-900 text-xs mt-0.5">
-                Customer: {selectedLoan.customerName} ({selectedLoan.customerId})
+                Customer: {selectedLoan.customerName} ({selectedLoan.customerCode || selectedLoan.customerId})
               </p>
               <p className="text-[11px] text-gray-600 font-bold">
                 {selectedLoan.loanType} &bull; Division: {selectedLoan.division}

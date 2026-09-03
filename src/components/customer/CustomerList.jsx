@@ -1,8 +1,11 @@
 import React from "react";
 import EmptyState from "../common/EmptyState";
-import { Users, Eye, Phone, Briefcase, UserCheck } from "lucide-react";
+import { Users, Eye, Phone, Briefcase, UserCheck, Banknote } from "lucide-react";
+import { useFinance } from "../../context/FinanceContext";
+import { formatCurrency } from "../../utils/formatters";
 
 const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
+  const { loans } = useFinance();
   if (!customers || customers.length === 0) {
     return (
       <EmptyState
@@ -22,12 +25,19 @@ const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
             <th className="p-3.5">Mobile Number</th>
             <th className="p-3.5">Occupation</th>
             <th className="p-3.5">Division</th>
+            <th className="p-3.5">Loan Amount</th>
             <th className="p-3.5">Assigned Employee</th>
             <th className="p-3.5 text-center pr-5">Action</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100 text-xs font-bold text-gray-800">
-          {customers.map((cust) => (
+          {customers.map((cust) => {
+            const activeLoan = loans?.find(
+              (l) => (l.customerId === cust.rawId || l.customerCode === cust.id || l.customerCode === cust.customerId) && 
+                     (l.status === "Active" || l.status === "Overdue")
+            );
+
+            return (
             <tr
               key={cust.id}
               onClick={() => onSelectCustomer && onSelectCustomer(cust)}
@@ -78,6 +88,18 @@ const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
                 </span>
               </td>
 
+              {/* Loan Amount */}
+              <td className="p-3.5">
+                {activeLoan ? (
+                  <div className="flex flex-col">
+                    <span className="font-extrabold text-emerald-700">{formatCurrency(activeLoan.totalPayable)}</span>
+                    <span className="text-[10px] text-gray-500 font-semibold">Bal: <span className="text-rose-600">{formatCurrency(activeLoan.remainingBalance)}</span></span>
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-gray-400 font-medium italic">No active loan</span>
+                )}
+              </td>
+
               {/* Assigned Employee */}
               <td className="p-3.5">
                 <div className="flex items-center gap-1.5 text-gray-700">
@@ -101,7 +123,8 @@ const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
                 </button>
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>

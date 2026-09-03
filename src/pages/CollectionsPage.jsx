@@ -10,9 +10,11 @@ import {
   Pencil,
   X,
   Save,
-  FileSpreadsheet
+  FileSpreadsheet,
+  PlusCircle
 } from "lucide-react";
 import { exportCollectionsToExcel } from "../utils/excelUtils";
+import CollectionForm from "../components/collection/CollectionForm";
 
 const CollectionsPage = () => {
   const { collections, updateCollection, deleteCollection } = useFinance();
@@ -29,6 +31,9 @@ const CollectionsPage = () => {
 
   // Search Filter (customer name, customer ID, employee name, employee ID)
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Add Collection Modal State (Admin only)
+  const [isAddCollectionOpen, setIsAddCollectionOpen] = useState(false);
 
   // Edit Collection Modal State (Admin only)
   const [editingCollection, setEditingCollection] = useState(null);
@@ -108,14 +113,24 @@ const CollectionsPage = () => {
         </div>
 
         {isAdmin && (
-          <button
-            onClick={() => exportCollectionsToExcel(filteredCollections, activeDateStr)}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
-            title="Export filtered collection records to Excel"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>EXPORT EXCEL</span>
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              onClick={() => setIsAddCollectionOpen(true)}
+              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+              title="Add a new collection record"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>ADD COLLECTION</span>
+            </button>
+            <button
+              onClick={() => exportCollectionsToExcel(filteredCollections, activeDateStr)}
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+              title="Export filtered collection records to Excel"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span className="hidden sm:inline">EXPORT EXCEL</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -388,6 +403,21 @@ const CollectionsPage = () => {
           )}
         </div>
       </div>
+
+      {/* ADD COLLECTION MODAL (ADMIN ONLY) */}
+      {isAddCollectionOpen && isAdmin && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs">
+          <div className="w-full max-w-2xl my-auto animate-in zoom-in-95 duration-200 relative max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl">
+            <button
+              onClick={() => setIsAddCollectionOpen(false)}
+              className="absolute top-5 right-5 p-1.5 rounded-xl text-gray-500 hover:bg-gray-200 transition-all z-10 cursor-pointer bg-gray-100"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <CollectionForm onCollectionSaved={() => setIsAddCollectionOpen(false)} />
+          </div>
+        </div>
+      )}
 
       {/* EDIT COLLECTION MODAL (ADMIN ONLY) */}
       {editingCollection && (

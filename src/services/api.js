@@ -2,47 +2,8 @@ import axios from "axios";
 
 // 1. ENVIRONMENT DETECTION
 
-const isLocalhost = () => {
-  if (typeof window === "undefined") {
-    return false;
-  }
-
-  return (
-    window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1"
-  );
-};
-
-const getEnvironment = () => {
-  // If VITE_API_BASE_URL is explicitly configured,
-  // use it as the API base URL.
-  if (import.meta.env.VITE_API_BASE_URL) {
-    return {
-      mode: "custom",
-      baseURL: import.meta.env.VITE_API_BASE_URL
-    };
-  }
-
-  // LOCAL DEVELOPMENT
-  if (isLocalhost()) {
-    return {
-      mode: "local",
-      baseURL: "/api/v1"
-    };
-  }
-
-  // PRODUCTION / INFINITYFREE
-  return {
-    mode: "production",
-    baseURL: "https://srfinance.infinityfree.io/backend/api"
-  };
-};
-
-
-const environment = getEnvironment();
-
-const API_MODE = environment.mode;
-const API_BASE_URL = environment.baseURL;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+const API_MODE = import.meta.env.MODE === "production" ? "production" : "local";
 
 
 // =========================================================
@@ -61,7 +22,7 @@ const api = axios.create({
 
   // Required because the application uses
   // session-related authentication.
-  withCredentials: false
+  withCredentials: true
 });
 
 
@@ -142,15 +103,56 @@ api.interceptors.request.use(
 // 6. RESPONSE INTERCEPTOR
 // =========================================================
 
+const showGlobalError = (message) => {
+  // Simple dependency-free non-blocking toast
+  const existing = document.getElementById("sr-global-error");
+  if (existing) existing.remove();
+  
+  const toast = document.createElement("div");
+  toast.id = "sr-global-error";
+  toast.innerText = message;
+  Object.assign(toast.style, {
+    position: "fixed",
+    top: "20px",
+    right: "20px",
+    backgroundColor: "#ef4444",
+    color: "white",
+    padding: "16px",
+    borderRadius: "8px",
+    zIndex: "9999",
+    boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
+    fontFamily: "sans-serif",
+    maxWidth: "350px",
+    transition: "opacity 0.3s"
+  });
+  
+  document.body.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    setTimeout(() => toast.remove(), 300);
+  }, 5000);
+};
+
 api.interceptors.response.use(
   (response) => {
+    // Check if the server returned HTML (like the InfinityFree JS challenge) instead of JSON
+    if (typeof response.data === 'string' && response.data.trim().toLowerCase().startsWith('<!doctype html>')) {
+      showGlobalError("Server Configuration Error: The server returned HTML instead of API JSON. If you are on InfinityFree, their security firewall blocks API traffic.");
+      return Promise.reject(new Error("InfinityFree HTML Firewall Block"));
+    }
+    
+    // Check for InfinityFree's specific Javascript challenge string
+    if (typeof response.data === 'string' && response.data.includes('This site requires Javascript to work')) {
+       showGlobalError("Server Configuration Error: API access blocked by host's Javascript challenge (InfinityFree restriction).");
+       return Promise.reject(new Error("InfinityFree JS Challenge Block"));
+    }
+
     return response;
   },
 
   (error) => {
     const status = error.response?.status;
 
-    // Authentication expired
     if (status === 401) {
       sessionStorage.removeItem("sr_finance_session_id");
       sessionStorage.removeItem("sr_finance_admin_session_id");
@@ -158,21 +160,27 @@ api.interceptors.response.use(
       sessionStorage.removeItem("sr_finance_user");
       sessionStorage.removeItem("sr_finance_admin_user");
       sessionStorage.removeItem("sr_finance_employee_user");
-    }
-
-    // Don't spam console for common network errors.
-    if (
-      status !== 401 &&
-      status !== 404 &&
-      status !== 502 &&
-      status !== 503 &&
-      error.code !== "ERR_NETWORK"
-    ) {
-      console.warn(
-        "API Error:",
-        error.response?.data ||
-        error.message
-      );
+      showGlobalError("Your session has expired. Please login again.");
+      window.location.href = "/login";
+    } else if (status === 403) {
+      showGlobalError("Permission Denied: You do not have authorization for this action.");
+    } else if (status === 404) {
+      showGlobalError("Resource not found. The requested data does not exist.");
+    } else if (status === 409) {
+      showGlobalError("Conflict: Duplicate record or data conflict detected.");
+    } else if (status === 422) {
+      showGlobalError("Validation Error: Please check your input and try again.");
+    } else if (status === 500) {
+      showGlobalError("Internal Server Error: Something went wrong on the server.");
+    } else if (error.code === "ERR_NETWORK") {
+      showGlobalError("Network Error: Unable to connect to server. Please check your internet connection or backend server status.");
+    } else if (error.message && error.message.includes("JSON")) {
+      showGlobalError("Server returned an invalid response format.");
+    } else {
+      // Fallback
+      if (status !== undefined) {
+         showGlobalError(error.response?.data?.message || "Something went wrong. Please try again.");
+      }
     }
 
     return Promise.reject(error);

@@ -15,9 +15,10 @@ import {
 import CustomerFormModal from "../components/forms/CustomerFormModal";
 import ImportCustomerModal from "../components/forms/ImportCustomerModal";
 import { exportCustomersToExcel } from "../utils/excelUtils";
+import { formatCurrency } from "../utils/formatters";
 
 const CustomersPage = () => {
-  const { customers, deleteCustomer, employees } = useFinance();
+  const { customers, deleteCustomer, employees, loans } = useFinance();
   const { isAdmin, activeDivisionFilter, setActiveDivisionFilter, userDivision } = useAuth();
   const navigate = useNavigate();
 
@@ -279,6 +280,7 @@ const CustomersPage = () => {
                 <th className="p-3.5 text-center">Customer ID</th>
                 <th className="p-3.5 text-center">Phone</th>
                 <th className="p-3.5 text-center">Division</th>
+                <th className="p-3.5 text-right">Loan Amount</th>
                 <th className="p-3.5 text-left">Agent</th>
                 <th className="p-3.5 text-left">Address / Area</th>
                 <th className="p-3.5 text-center">Actions</th>
@@ -295,6 +297,10 @@ const CustomersPage = () => {
                 visibleCustomers.map((cust) => {
                   const key = getCustKey(cust);
                   const isSelected = selectedIds.includes(key);
+                  const activeLoan = loans?.find(
+                    (l) => (l.customerId === cust.rawId || l.customerCode === cust.id || l.customerCode === cust.customerId) && 
+                           (l.status === "Active" || l.status === "Overdue")
+                  );
 
                   return (
                     <tr
@@ -346,6 +352,17 @@ const CustomersPage = () => {
                         <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold border border-blue-200">
                           {cust.assignedDivision || cust.division || (cust.divisionId ? `DIV${cust.divisionId}` : "DIV1")}
                         </span>
+                      </td>
+
+                      <td className="p-3.5 text-right">
+                        {activeLoan ? (
+                          <div className="flex flex-col items-end">
+                            <span className="font-extrabold text-emerald-700">{formatCurrency(activeLoan.totalPayable)}</span>
+                            <span className="text-[10px] text-gray-500 font-semibold">Bal: <span className="text-rose-600">{formatCurrency(activeLoan.remainingBalance)}</span></span>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-gray-400 font-medium italic">No active loan</span>
+                        )}
                       </td>
 
                       <td className="p-3.5 text-left text-gray-700 font-semibold">
@@ -400,7 +417,13 @@ const CustomersPage = () => {
               No customers found.
             </div>
           ) : (
-            visibleCustomers.map((cust) => (
+            visibleCustomers.map((cust) => {
+              const activeLoan = loans?.find(
+                (l) => (l.customerId === cust.rawId || l.customerCode === cust.id || l.customerCode === cust.customerId) && 
+                       (l.status === "Active" || l.status === "Overdue")
+              );
+              
+              return (
               <div
                 key={cust.id || cust.customerId}
                 onClick={() => navigate(`/customers/${cust.id || cust.customerId}`)}
@@ -430,6 +453,19 @@ const CustomersPage = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Agent:</span>
                     <span className="font-bold text-gray-900">{getAgentName(cust)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">Loan Info:</span>
+                    {activeLoan ? (
+                      <div className="text-right flex items-center gap-2">
+                        <span className="font-extrabold text-emerald-700">{formatCurrency(activeLoan.totalPayable)}</span>
+                        <span className="text-[10px] text-gray-500">
+                          (Bal: <span className="text-rose-600 font-bold">{formatCurrency(activeLoan.remainingBalance)}</span>)
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-gray-400 italic">No active loan</span>
+                    )}
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Address:</span>
@@ -469,7 +505,8 @@ const CustomersPage = () => {
                   )}
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

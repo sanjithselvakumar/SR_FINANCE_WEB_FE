@@ -9,7 +9,8 @@ import {
   Receipt,
   UserCheck,
   LogOut,
-  FileEdit
+  FileEdit,
+  PlusCircle
 } from "lucide-react";
 
 const Sidebar = ({ isCollapsed }) => {
@@ -152,6 +153,22 @@ const Sidebar = ({ isCollapsed }) => {
             >
               <Users className="w-5 h-5 shrink-0" />
               {!isCollapsed && <span>Find Customer</span>}
+            </NavLink>
+
+            {/* Add Collection */}
+            <NavLink
+              to="/employee/collection"
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                  isActive || location.pathname === "/employee/collection"
+                    ? "bg-blue-600 text-white shadow-md shadow-blue-500/20"
+                    : "text-gray-700 hover:bg-gray-200 hover:text-gray-900"
+                }`
+              }
+              title={isCollapsed ? "Add Collection" : undefined}
+            >
+              <PlusCircle className="w-5 h-5 shrink-0" />
+              {!isCollapsed && <span>Add Collection</span>}
             </NavLink>
 
             {/* My Collections */}

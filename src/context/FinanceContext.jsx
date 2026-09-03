@@ -155,7 +155,7 @@ export const FinanceProvider = ({ children }) => {
         employeeId: employeeData.employeeId,
         name: employeeData.name,
         email: employeeData.email,
-        password: employeeData.password || "password123",
+        password: employeeData.password,
         divisionId: divisionNum,
         status: "Active"
       };
@@ -181,7 +181,8 @@ export const FinanceProvider = ({ children }) => {
           name: updatedData.name || targetEmp.name,
           email: updatedData.email || targetEmp.email,
           divisionId: updatedData.division === "DIV2" ? 2 : 1,
-          status: updatedData.status || targetEmp.status
+          status: updatedData.status || targetEmp.status,
+          ...(updatedData.password ? { password: updatedData.password } : {})
         });
         if (res.success) {
           await refreshAllData();
@@ -202,7 +203,7 @@ export const FinanceProvider = ({ children }) => {
     await updateEmployee(id, { status: newStatus });
   };
 
-  const resetEmployeePassword = async (id, newPassword = "password123") => {
+  const resetEmployeePassword = async (id, newPassword) => {
     await updateEmployee(id, { password: newPassword });
   };
 
