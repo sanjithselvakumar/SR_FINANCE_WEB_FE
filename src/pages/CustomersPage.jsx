@@ -1,10 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useFinance } from "../context/FinanceContext";
 import { useAuth } from "../context/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   Search,
-  UserPlus,
   Edit,
   Trash2,
   Eye,
@@ -21,6 +20,7 @@ const CustomersPage = () => {
   const { customers, deleteCustomer, employees, loans } = useFinance();
   const { isAdmin, activeDivisionFilter, setActiveDivisionFilter, userDivision } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [selectedIds, setSelectedIds] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -90,8 +90,7 @@ const CustomersPage = () => {
   };
 
   const handleOpenAddModal = () => {
-    setCustomerToEdit(null);
-    setIsFormModalOpen(true);
+    navigate("/customers/add");
   };
 
   const handleOpenEditModal = (customer, e) => {
@@ -126,10 +125,10 @@ const CustomersPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
         <div>
           <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 tracking-tight">
-            Customers
+            Customer Directory (View Customers)
           </h1>
           <p className="text-xs text-gray-500 font-semibold mt-1">
-            Manage customer profiles, contact info, and division assignments.
+            View customer profiles, active loans, contact info, and division assignments.
           </p>
         </div>
 
@@ -151,14 +150,6 @@ const CustomersPage = () => {
             >
               <Upload className="w-4 h-4" />
               <span>IMPORT CUSTOMERS</span>
-            </button>
-
-            <button
-              onClick={handleOpenAddModal}
-              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>+ ADD CUSTOMER</span>
             </button>
           </div>
         )}
@@ -515,7 +506,10 @@ const CustomersPage = () => {
       {/* Customer Form Modal */}
       <CustomerFormModal
         isOpen={isFormModalOpen}
-        onClose={() => setIsFormModalOpen(false)}
+        onClose={() => {
+          setIsFormModalOpen(false);
+          setCustomerToEdit(null);
+        }}
         customerToEdit={customerToEdit}
       />
 

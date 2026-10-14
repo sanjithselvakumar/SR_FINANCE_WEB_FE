@@ -15,30 +15,23 @@ const CustomerDetails = ({ customer, onEdit }) => {
     <div className="space-y-6">
       {/* Top Banner Card */}
       <div className="bg-gray-100 p-6 rounded-3xl border border-gray-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="flex items-center gap-5">
-          <img
-            src={customer.photo}
-            alt={customer.name}
-            className="w-20 h-20 rounded-2xl object-cover ring-4 ring-blue-600 shadow-md"
-          />
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
-                {customer.name}
-              </h1>
-              <StatusBadge status={customer.status} />
-            </div>
-            <p className="font-mono text-xs font-extrabold text-blue-700 mt-1">
-              ID: {customer.id} &bull; Division: {customer.assignedDivision}
-            </p>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-gray-700 font-bold mt-2">
-              <span className="flex items-center gap-1">
-                <Phone className="w-3.5 h-3.5 text-blue-600" /> {customer.mobile}
-              </span>
-              <span className="flex items-center gap-1">
-                <Briefcase className="w-3.5 h-3.5 text-blue-600" /> {customer.occupation || "N/A"}
-              </span>
-            </div>
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
+              {customer.name}
+            </h1>
+            <StatusBadge status={customer.status} />
+          </div>
+          <p className="font-mono text-xs font-extrabold text-blue-700 mt-1">
+            ID: {customer.id} &bull; Division: {customer.assignedDivision}
+          </p>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-gray-700 font-bold mt-2">
+            <span className="flex items-center gap-1">
+              <Phone className="w-3.5 h-3.5 text-blue-600" /> {customer.mobile}
+            </span>
+            <span className="flex items-center gap-1">
+              <Briefcase className="w-3.5 h-3.5 text-blue-600" /> {customer.occupation || "N/A"}
+            </span>
           </div>
         </div>
 
@@ -82,10 +75,6 @@ const CustomerDetails = ({ customer, onEdit }) => {
               <span className="font-mono">{customer.aadhaar}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-200">
-              <span className="text-gray-600">PAN Card:</span>
-              <span className="font-mono uppercase">{customer.pan}</span>
-            </div>
-            <div className="flex justify-between py-2 border-b border-gray-200">
               <span className="text-gray-600">Monthly Income:</span>
               <span className="font-extrabold text-blue-700">{formatCurrency(customer.monthlyIncome)}</span>
             </div>
@@ -93,16 +82,8 @@ const CustomerDetails = ({ customer, onEdit }) => {
         </div>
 
         <div className="bg-gray-100 p-6 rounded-3xl border border-gray-200 shadow-xs space-y-4">
-          <h3 className="font-extrabold text-gray-900 text-base">Address & Guarantor Details</h3>
+          <h3 className="font-extrabold text-gray-900 text-base">Address & Registration Details</h3>
           <div className="space-y-3 text-xs font-bold text-gray-800">
-            <div className="flex justify-between py-2 border-b border-gray-200">
-              <span className="text-gray-600">Guarantor Name:</span>
-              <span>{customer.guarantor || "N/A"}</span>
-            </div>
-            <div className="flex justify-between py-2 border-b border-gray-200">
-              <span className="text-gray-600">Guarantor Mobile:</span>
-              <span>{customer.guarantorMobile || "N/A"}</span>
-            </div>
             <div className="flex justify-between py-2 border-b border-gray-200">
               <span className="text-gray-600">Joined Date:</span>
               <span>{formatDate(customer.createdAt)}</span>

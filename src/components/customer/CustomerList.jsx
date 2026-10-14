@@ -1,6 +1,6 @@
 import React from "react";
 import EmptyState from "../common/EmptyState";
-import { Users, Eye, Phone, Briefcase, UserCheck, Banknote } from "lucide-react";
+import { Users, Eye, Phone, Briefcase, Banknote } from "lucide-react";
 import { useFinance } from "../../context/FinanceContext";
 import { formatCurrency } from "../../utils/formatters";
 
@@ -24,9 +24,7 @@ const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
             <th className="p-3.5 pl-5">Customer Info</th>
             <th className="p-3.5">Mobile Number</th>
             <th className="p-3.5">Occupation</th>
-            <th className="p-3.5">Division</th>
             <th className="p-3.5">Loan Amount</th>
-            <th className="p-3.5">Assigned Employee</th>
             <th className="p-3.5 text-center pr-5">Action</th>
           </tr>
         </thead>
@@ -81,13 +79,6 @@ const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
                 </div>
               </td>
 
-              {/* Division */}
-              <td className="p-3.5">
-                <span className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 font-extrabold text-[11px]">
-                  {cust.assignedDivision || "DIV1"}
-                </span>
-              </td>
-
               {/* Loan Amount */}
               <td className="p-3.5">
                 {activeLoan ? (
@@ -98,14 +89,6 @@ const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
                 ) : (
                   <span className="text-[11px] text-gray-400 font-medium italic">No active loan</span>
                 )}
-              </td>
-
-              {/* Assigned Employee */}
-              <td className="p-3.5">
-                <div className="flex items-center gap-1.5 text-gray-700">
-                  <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>{cust.assignedEmployee || "Unassigned"}</span>
-                </div>
               </td>
 
               {/* Action */}

@@ -12,9 +12,12 @@ import LoginPage from "../pages/LoginPage";
 import AdminDashboard from "../pages/AdminDashboard";
 import EmployeeDashboard from "../pages/EmployeeDashboard";
 import CustomersPage from "../pages/CustomersPage";
+import AddCustomerPage from "../pages/AddCustomerPage";
 import CustomerDetailPage from "../pages/CustomerDetailPage";
 import CollectionsPage from "../pages/CollectionsPage";
+import MonthlyCollectionsPage from "../pages/MonthlyCollectionsPage";
 import EmployeesPage from "../pages/EmployeesPage";
+import AddEmployeePage from "../pages/AddEmployeePage";
 import ProfilePage from "../pages/ProfilePage";
 import NotFoundPage from "../pages/NotFoundPage";
 
@@ -74,9 +77,11 @@ const AppRoutes = () => {
 
           {/* Shared Core Routes */}
           <Route path="/customers" element={<CustomersPage />} />
-          <Route path="/customers/add" element={<CustomersPage />} />
+          <Route path="/customers/add" element={<AddCustomerPage />} />
           <Route path="/customers/:id" element={<CustomerDetailPage />} />
           <Route path="/collections" element={<CollectionsPage />} />
+          <Route path="/collections/daily" element={<CollectionsPage />} />
+          <Route path="/collections/monthly" element={<MonthlyCollectionsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/change-requests" element={<ChangeRequestsSwitch />} />
 
@@ -84,10 +89,15 @@ const AppRoutes = () => {
           <Route element={<RoleRoute allowedRoles={["ADMIN"]} />}>
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/employees" element={<EmployeesPage />} />
+            <Route path="/admin/employees/add" element={<AddEmployeePage />} />
             <Route path="/admin/customers" element={<CustomersPage />} />
+            <Route path="/admin/customers/add" element={<AddCustomerPage />} />
             <Route path="/admin/collections" element={<CollectionsPage />} />
+            <Route path="/admin/collections/daily" element={<CollectionsPage />} />
+            <Route path="/admin/collections/monthly" element={<MonthlyCollectionsPage />} />
             <Route path="/admin/change-requests" element={<AdminChangeRequestsPage />} />
             <Route path="/employees" element={<EmployeesPage />} />
+            <Route path="/employees/add" element={<AddEmployeePage />} />
           </Route>
 
           {/* EMPLOYEE ONLY ROUTES */}

@@ -21,7 +21,12 @@ const CustomerDetailPage = () => {
   const { customers, collections } = useFinance();
   const { isAdmin } = useAuth();
 
-  const customer = customers.find((c) => c.id === id);
+  const customer = customers.find(
+    (c) =>
+      String(c.id) === String(id) ||
+      String(c.customerId) === String(id) ||
+      String(c.rawId) === String(id)
+  );
   const [activeTab, setActiveTab] = useState("overview");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isChangeRequestOpen, setIsChangeRequestOpen] = useState(false);
@@ -40,7 +45,35 @@ const CustomerDetailPage = () => {
     );
   }
 
-  const customerCollections = collections.filter((c) => c.customerId === customer.id);
+  const customerCollections = collections.filter((col) => {
+    if (!col || !customer) return false;
+
+    const colCustId = String(col.customerId ?? col.customer_id ?? "");
+    const colCustCode = String(col.customerCode ?? col.customer_code ?? "");
+    const colCustName = String(col.customerName ?? col.customer_name ?? "").trim().toLowerCase();
+
+    const targetId = String(customer.id ?? "");
+    const targetRawId = String(customer.rawId ?? "");
+    const targetCode = String(customer.customerId ?? customer.customer_id ?? "");
+    const targetName = String(customer.name ?? "").trim().toLowerCase();
+
+    // Check if ID matches rawId, string id, or customerId code
+    if (colCustId && (colCustId === targetId || colCustId === targetRawId || colCustId === targetCode)) {
+      return true;
+    }
+
+    // Check if customer code matches
+    if (colCustCode && (colCustCode === targetId || colCustCode === targetCode || colCustCode === targetRawId)) {
+      return true;
+    }
+
+    // Check if customer name matches
+    if (colCustName && targetName && colCustName === targetName) {
+      return true;
+    }
+
+    return false;
+  });
 
   return (
     <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto bg-white min-h-screen text-gray-900">
@@ -55,36 +88,29 @@ const CustomerDetailPage = () => {
 
       {/* CUSTOMER HEADER CARD */}
       <div className="bg-gray-100 p-6 rounded-3xl border border-gray-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="flex items-center gap-5">
-          <img
-            src={customer.photo}
-            alt={customer.name}
-            className="w-20 h-20 rounded-2xl object-cover ring-4 ring-blue-600 shadow-md"
-          />
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
-                {customer.name}
-              </h1>
-              <span
-                className={`px-3 py-1 text-xs font-bold rounded-full border ${getStatusBadgeClass(
-                  customer.status
-                )}`}
-              >
-                {customer.status}
-              </span>
-            </div>
-            <p className="font-mono text-xs font-extrabold text-blue-700 mt-1">
-              Customer ID: {customer.id} &bull; Division: {customer.assignedDivision}
-            </p>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-gray-700 font-bold mt-2">
-              <span className="flex items-center gap-1">
-                <Phone className="w-3.5 h-3.5 text-blue-600" /> {customer.mobile}
-              </span>
-              <span className="flex items-center gap-1">
-                <Briefcase className="w-3.5 h-3.5 text-blue-600" /> {customer.occupation || "N/A"}
-              </span>
-            </div>
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
+              {customer.name}
+            </h1>
+            <span
+              className={`px-3 py-1 text-xs font-bold rounded-full border ${getStatusBadgeClass(
+                customer.status
+              )}`}
+            >
+              {customer.status}
+            </span>
+          </div>
+          <p className="font-mono text-xs font-extrabold text-blue-700 mt-1">
+            Customer ID: {customer.id} &bull; Division: {customer.assignedDivision}
+          </p>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-gray-700 font-bold mt-2">
+            <span className="flex items-center gap-1">
+              <Phone className="w-3.5 h-3.5 text-blue-600" /> {customer.mobile}
+            </span>
+            <span className="flex items-center gap-1">
+              <Briefcase className="w-3.5 h-3.5 text-blue-600" /> {customer.occupation || "N/A"}
+            </span>
           </div>
         </div>
 
@@ -162,28 +188,16 @@ const CustomerDetailPage = () => {
                 <span className="font-mono font-extrabold text-gray-900">{customer.aadhaar || "N/A"}</span>
               </div>
               <div className="flex justify-between py-2 border-b border-gray-200">
-                <span className="text-gray-600">PAN Card:</span>
-                <span className="font-mono font-extrabold uppercase text-gray-900">{customer.pan || "N/A"}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-gray-200">
                 <span className="text-gray-600">Assigned Division:</span>
                 <span className="font-extrabold text-blue-700">{customer.assignedDivision}</span>
               </div>
             </div>
           </div>
 
-          {/* Address & Guarantor Card */}
+          {/* Address & Registration Card */}
           <div className="bg-gray-100 p-6 rounded-3xl border border-gray-200 shadow-xs space-y-4">
-            <h3 className="font-extrabold text-gray-900 text-base">Address & Guarantor Details</h3>
+            <h3 className="font-extrabold text-gray-900 text-base">Address & Registration Details</h3>
             <div className="space-y-3 text-xs font-bold text-gray-800">
-              <div className="flex justify-between py-2 border-b border-gray-200">
-                <span className="text-gray-600">Guarantor Name:</span>
-                <span className="font-extrabold text-gray-900">{customer.guarantor || "N/A"}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-gray-200">
-                <span className="text-gray-600">Guarantor Contact:</span>
-                <span className="font-extrabold text-gray-900">{customer.guarantorMobile || "N/A"}</span>
-              </div>
               <div className="flex justify-between py-2 border-b border-gray-200">
                 <span className="text-gray-600">Registration Date:</span>
                 <span className="font-bold text-gray-800">{formatDate(customer.createdAt)}</span>
@@ -223,14 +237,26 @@ const CustomerDetailPage = () => {
                     </td>
                   </tr>
                 ) : (
-                  customerCollections.map((col) => (
-                    <tr key={col.id}>
-                      <td className="p-3 text-center font-mono text-blue-700">{col.receiptNumber}</td>
-                      <td className="p-3 text-center">{formatDate(col.collectionDate)}</td>
-                      <td className="p-3 text-center font-extrabold text-gray-900">{formatCurrency(col.amount)}</td>
-                      <td className="p-3 text-center">{col.paymentMethod}</td>
-                      <td className="p-3 text-center text-gray-600">{col.employeeName}</td>
-                      <td className="p-3 text-center italic text-gray-500">{col.remarks}</td>
+                  customerCollections.map((col, idx) => (
+                    <tr key={col.id || col.collectionId || col.receiptNumber || idx}>
+                      <td className="p-3 text-center font-mono text-blue-700">
+                        {col.receiptNumber || col.receipt_number || col.collectionId || "—"}
+                      </td>
+                      <td className="p-3 text-center">
+                        {formatDate(col.collectionDate || col.collection_date)}
+                      </td>
+                      <td className="p-3 text-center font-extrabold text-gray-900">
+                        {formatCurrency(col.amount)}
+                      </td>
+                      <td className="p-3 text-center">
+                        {col.paymentMethod || col.payment_method || "Cash"}
+                      </td>
+                      <td className="p-3 text-center text-gray-600">
+                        {col.employeeName || col.employee_name || "—"}
+                      </td>
+                      <td className="p-3 text-center italic text-gray-500">
+                        {col.remarks || col.notes || "—"}
+                      </td>
                     </tr>
                   ))
                 )}

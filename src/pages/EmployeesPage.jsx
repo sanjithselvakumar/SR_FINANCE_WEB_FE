@@ -1,28 +1,21 @@
 import React, { useState } from "react";
 import { useFinance } from "../context/FinanceContext";
-import { useAuth } from "../context/AuthContext";
 import {
-  UserPlus,
   Search,
   KeyRound,
   Trash2,
   Edit,
-  SlidersHorizontal
+  Users
 } from "lucide-react";
 import EmployeeFormModal from "../components/forms/EmployeeFormModal";
 
 const EmployeesPage = () => {
   const { employees, toggleEmployeeStatus, resetEmployeePassword, deleteEmployee } = useFinance();
-  const { activeDivisionFilter, setActiveDivisionFilter } = useAuth();
-
   const [searchTerm, setSearchTerm] = useState("");
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [employeeToEdit, setEmployeeToEdit] = useState(null);
 
   const visibleEmployees = employees.filter((emp) => {
-    if (activeDivisionFilter !== "ALL" && emp.division !== "ALL" && emp.division !== activeDivisionFilter) {
-      return false;
-    }
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       const matchName = emp.name?.toLowerCase().includes(q);
@@ -33,11 +26,6 @@ const EmployeesPage = () => {
     }
     return true;
   });
-
-  const handleOpenAdd = () => {
-    setEmployeeToEdit(null);
-    setIsFormModalOpen(true);
-  };
 
   const handleOpenEdit = (emp) => {
     setEmployeeToEdit(emp);
@@ -63,24 +51,16 @@ const EmployeesPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
         <div>
           <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 tracking-tight">
-            Employees
+            Employee Directory (View Employees)
           </h1>
           <p className="text-xs text-gray-500 font-semibold mt-1">
             Manage staff accounts, division assignments, and access status.
           </p>
         </div>
-
-        <button
-          onClick={handleOpenAdd}
-          className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-1.5"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>+ ADD EMPLOYEE</span>
-        </button>
       </div>
 
-      {/* 2. SEARCH & DIVISION FILTER BAR */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      {/* 2. SEARCH BAR */}
+      <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Search Input */}
         <div className="relative flex-1 min-w-[240px]">
           <input
@@ -93,42 +73,9 @@ const EmployeesPage = () => {
           <Search className="w-4 h-4 text-blue-600 absolute left-3 top-2.5" />
         </div>
 
-        {/* Division Filter */}
-        <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-blue-600" />
-          <span className="text-xs font-bold text-gray-700">Division:</span>
-          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
-            <button
-              onClick={() => setActiveDivisionFilter("ALL")}
-              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all ${
-                activeDivisionFilter === "ALL"
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "text-gray-600 hover:text-gray-900"
-              }`}
-            >
-              All
-            </button>
-            <button
-              onClick={() => setActiveDivisionFilter("DIV1")}
-              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all ${
-                activeDivisionFilter === "DIV1"
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "text-gray-600 hover:text-gray-900"
-              }`}
-            >
-              Division 1
-            </button>
-            <button
-              onClick={() => setActiveDivisionFilter("DIV2")}
-              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all ${
-                activeDivisionFilter === "DIV2"
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "text-gray-600 hover:text-gray-900"
-              }`}
-            >
-              Division 2
-            </button>
-          </div>
+        <div className="flex items-center gap-2 text-xs font-bold text-gray-500">
+          <Users className="w-4 h-4 text-blue-600" />
+          <span>Total Staff: <strong className="text-gray-900 font-extrabold">{visibleEmployees.length}</strong></span>
         </div>
       </div>
 

@@ -58,22 +58,109 @@ export const exportCustomersToExcel = (customers, employees = []) => {
 /**
  * Export Daily / Filtered Collection records to Excel
  */
-export const exportCollectionsToExcel = (collections, dateLabel = "") => {
+export const exportCollectionsToExcel = (collections, dateLabel = "", divisionLabel = "") => {
   const formattedData = collections.map((col) => ({
-    "Collection ID": col.receiptNumber || col.id || col.collectionId || "",
+    "Receipt / Collection ID": col.receiptNumber || col.id || col.collectionId || "",
     "Customer Name": col.customerName || "",
-    "Customer ID": col.customerId || "",
+    "Customer ID": col.customerCode || col.customerId || "",
     "Division": col.division || "DIV1",
     "Amount (₹)": Number(col.amount || 0),
     "Payment Mode": col.paymentMethod || "Cash",
     "Collected By": col.employeeName || "",
-    "Employee ID": col.employeeId || "",
+    "Employee ID": col.employeeCode || col.employeeId || "",
     "Collection Date": col.collectionDate || "",
     "Remarks / Notes": col.remarks || col.notes || ""
   }));
 
   const dateStr = dateLabel || new Date().toISOString().split("T")[0];
-  exportDataToExcel(formattedData, `SR_Finance_Daily_Collections_${dateStr}.xlsx`, "Collections");
+  const divSuffix = divisionLabel ? `_${divisionLabel}` : "";
+  exportDataToExcel(formattedData, `SR_Finance_Collections_${dateStr}${divSuffix}.xlsx`, "Collections");
+};
+
+/**
+ * Export Monthly Customer Collections Summary & Detailed Records to Excel
+ */
+export const exportMonthlyCollectionsToExcel = (
+  monthlyCustomerSummaries,
+  detailedCollections,
+  monthLabel = "",
+  divisionLabel = "",
+  checklistRows = [],
+  daysList = []
+) => {
+  if (
+    (!monthlyCustomerSummaries || monthlyCustomerSummaries.length === 0) &&
+    (!checklistRows || checklistRows.length === 0)
+  ) {
+    alert("No monthly collection data available to export.");
+    return;
+  }
+
+  const workbook = XLSX.utils.book_new();
+
+  // Sheet 1: 30-Day Monthly Checklist Sheet (Register style matrix)
+  if (checklistRows && checklistRows.length > 0) {
+    const matrixData = checklistRows.map((r, idx) => {
+      const rowObj = {
+        "S.No": idx + 1,
+        "Customer ID": r.customerId || "",
+        "Customer Name": r.customerName || "",
+        "Total Loan Amount (₹)": Number(r.totalLoanAmount || 0),
+        "Balance Loan Amount (₹)": Number(r.balanceLoanAmount || 0),
+      };
+
+      // Days 1..30 or 1..31
+      (daysList || []).forEach((d) => {
+        rowObj[`Day ${d}`] = r.dayCollections[d]?.amount || 0;
+      });
+
+      rowObj["This Month Total (₹)"] = Number(r.thisMonthTotal || 0);
+      return rowObj;
+    });
+
+    const matrixSheet = XLSX.utils.json_to_sheet(matrixData);
+    XLSX.utils.book_append_sheet(workbook, matrixSheet, "30-Day Checklist");
+  }
+
+  // Sheet 2: Customer-wise Monthly Summary
+  if (monthlyCustomerSummaries && monthlyCustomerSummaries.length > 0) {
+    const summaryData = monthlyCustomerSummaries.map((item, idx) => ({
+      "S.No": idx + 1,
+      "Customer Name": item.customerName || "",
+      "Customer ID": item.customerCode || item.customerId || "",
+      "Division": item.division || "DIV1",
+      "Total Collected (₹)": Number(item.totalAmount || 0),
+      "Payments Count": Number(item.count || 0),
+      "Payment Modes": item.paymentModes || "Cash",
+      "Last Paid Date": item.lastPaymentDate || "",
+      "Phone Number": item.phone || item.mobile || ""
+    }));
+    const summarySheet = XLSX.utils.json_to_sheet(summaryData);
+    XLSX.utils.book_append_sheet(workbook, summarySheet, "Customer Summary");
+  }
+
+  // Sheet 3: All Individual Collections for the month
+  if (detailedCollections && detailedCollections.length > 0) {
+    const detailData = detailedCollections.map((col, idx) => ({
+      "S.No": idx + 1,
+      "Collection Date": col.collectionDate || "",
+      "Receipt Number": col.receiptNumber || col.id || col.collectionId || "",
+      "Customer Name": col.customerName || "",
+      "Customer ID": col.customerCode || col.customerId || "",
+      "Division": col.division || "DIV1",
+      "Amount (₹)": Number(col.amount || 0),
+      "Payment Mode": col.paymentMethod || "Cash",
+      "Collected By": col.employeeName || "",
+      "Employee ID": col.employeeCode || col.employeeId || "",
+      "Remarks / Notes": col.remarks || col.notes || ""
+    }));
+    const detailSheet = XLSX.utils.json_to_sheet(detailData);
+    XLSX.utils.book_append_sheet(workbook, detailSheet, "Transactions Log");
+  }
+
+  const divSuffix = divisionLabel ? `_${divisionLabel}` : "";
+  const filename = `SR_Finance_Monthly_Collections_${monthLabel || "Month"}${divSuffix}.xlsx`;
+  XLSX.writeFile(workbook, filename);
 };
 
 /**

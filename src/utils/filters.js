@@ -29,11 +29,24 @@ export const getCollectionsByDate = (collections, dateStr) => {
   return collections.filter((c) => c.collectionDate === dateStr);
 };
 
-// Filter collections by customer ID
-export const getCollectionsByCustomer = (collections, customerId) => {
+// Filter collections by customer ID or Code
+export const getCollectionsByCustomer = (collections, customerId, customerCode, customerName) => {
   if (!collections) return [];
-  if (!customerId) return collections;
-  return collections.filter((c) => c.customerId === customerId);
+  if (!customerId && !customerCode && !customerName) return collections;
+  const targetId = String(customerId || "");
+  const targetCode = String(customerCode || "");
+  const targetName = customerName ? customerName.trim().toLowerCase() : "";
+
+  return collections.filter((c) => {
+    const colCustId = String(c.customerId ?? c.customer_id ?? "");
+    const colCode = String(c.customerCode ?? c.customer_code ?? "");
+    const colName = String(c.customerName ?? c.customer_name ?? "").trim().toLowerCase();
+
+    if (targetId && (colCustId === targetId || colCode === targetId)) return true;
+    if (targetCode && (colCustId === targetCode || colCode === targetCode)) return true;
+    if (targetName && colName && colName === targetName) return true;
+    return false;
+  });
 };
 
 // Filter collections by employee and date

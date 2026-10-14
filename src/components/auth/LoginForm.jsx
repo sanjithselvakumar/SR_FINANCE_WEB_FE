@@ -53,10 +53,6 @@ const LoginForm = ({ identifier, setIdentifier, password, setPassword }) => {
 
   return (
     <div className="sr-login-card">
-      <h2 className="sr-card-title">
-        Welcome Back <span role="img" aria-label="wave">👋</span>
-      </h2>
-
       {errorMessage && (
         <div className="sr-error-alert">
           <AlertCircle size={16} style={{ shrink: 0 }} />

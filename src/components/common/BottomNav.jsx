@@ -1,5 +1,5 @@
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import {
   LayoutDashboard,
@@ -12,6 +12,11 @@ import {
 
 const BottomNav = () => {
   const { isAdmin } = useAuth();
+  const location = useLocation();
+
+  const isCollectionsActive = isAdmin
+    ? location.pathname.startsWith("/collections") || location.pathname.startsWith("/admin/collections")
+    : location.pathname.startsWith("/employee/collections");
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-2 py-1.5 z-40 shadow-lg flex items-center justify-around">
@@ -29,9 +34,9 @@ const BottomNav = () => {
 
       <NavLink
         to={isAdmin ? "/collections" : "/employee/collections"}
-        className={({ isActive }) =>
+        className={() =>
           `flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold transition-all ${
-            isActive ? "text-blue-600 font-bold" : "text-gray-500 hover:text-gray-900"
+            isCollectionsActive ? "text-blue-600 font-bold" : "text-gray-500 hover:text-gray-900"
           }`
         }
       >

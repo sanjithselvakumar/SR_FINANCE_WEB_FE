@@ -51,20 +51,34 @@ const AdminDashboard = () => {
   const totalCustomersCount = filteredCustomers.length;
   const activeEmployeesCount = filteredEmployees.filter((e) => e.status === "Active").length;
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const today = new Date();
+  const localTodayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const isoTodayStr = today.toISOString().split("T")[0];
+
+  const isTodayCollection = (col) => {
+    if (!col || !col.collectionDate) return false;
+    const dateStr = String(col.collectionDate).trim();
+    return (
+      dateStr === localTodayStr ||
+      dateStr.startsWith(localTodayStr) ||
+      dateStr === isoTodayStr ||
+      dateStr.startsWith(isoTodayStr)
+    );
+  };
+
   const todaysCollectionTotal = filteredCollections
-    .filter((col) => col.collectionDate === todayStr)
+    .filter(isTodayCollection)
     .reduce((sum, col) => sum + Number(col.amount || 0), 0);
 
   const pendingRequestsCount = filteredChangeRequests.length;
 
-  // Division revenue breakdown
-  const div1CollectionTotal = collections
-    .filter((col) => col.division === "DIV1")
+  // Division today's collection breakdown
+  const div1TodayCollectionTotal = collections
+    .filter((col) => col.division === "DIV1" && isTodayCollection(col))
     .reduce((sum, col) => sum + Number(col.amount || 0), 0);
 
-  const div2CollectionTotal = collections
-    .filter((col) => col.division === "DIV2")
+  const div2TodayCollectionTotal = collections
+    .filter((col) => col.division === "DIV2" && isTodayCollection(col))
     .reduce((sum, col) => sum + Number(col.amount || 0), 0);
 
   return (
@@ -74,7 +88,7 @@ const AdminDashboard = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 tracking-tight">
-              Welcome Admin 👋
+              Welcome Admin
             </h1>
           </div>
           <p className="text-xs text-gray-500 font-semibold mt-1">
@@ -84,8 +98,8 @@ const AdminDashboard = () => {
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
           <button
-            onClick={() => setIsCustomerModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5"
+            onClick={() => navigate("/customers/add")}
+            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>+ Add Customer</span>
@@ -238,7 +252,7 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* DIVISION REVENUE BREAKDOWN */}
+      {/* DIVISION TODAY'S COLLECTION BREAKDOWN */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-gray-200 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
@@ -246,8 +260,8 @@ const AdminDashboard = () => {
               <Building className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-xs font-extrabold text-gray-500 block uppercase">Division 1 Collection</span>
-              <span className="text-lg font-extrabold text-gray-900">{formatCurrency(div1CollectionTotal)}</span>
+              <span className="text-xs font-extrabold text-gray-500 block uppercase">Division 1 Today's Collection</span>
+              <span className="text-lg font-extrabold text-gray-900">{formatCurrency(div1TodayCollectionTotal)}</span>
             </div>
           </div>
           <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[10px] font-extrabold border border-blue-200">
@@ -261,8 +275,8 @@ const AdminDashboard = () => {
               <Building className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-xs font-extrabold text-gray-500 block uppercase">Division 2 Collection</span>
-              <span className="text-lg font-extrabold text-gray-900">{formatCurrency(div2CollectionTotal)}</span>
+              <span className="text-xs font-extrabold text-gray-500 block uppercase">Division 2 Today's Collection</span>
+              <span className="text-lg font-extrabold text-gray-900">{formatCurrency(div2TodayCollectionTotal)}</span>
             </div>
           </div>
           <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-extrabold border border-indigo-200">

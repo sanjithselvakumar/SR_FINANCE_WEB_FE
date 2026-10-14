@@ -93,7 +93,17 @@ export const FinanceProvider = ({ children }) => {
           ...col,
           id: col.collectionId || `COL-${col.id}`,
           rawId: col.id,
-          division: col.divisionId ? `DIV${col.divisionId}` : "DIV1"
+          receiptNumber: col.receiptNumber || col.receipt_number || `REC-${col.id}`,
+          customerId: col.customerId ?? col.customer_id,
+          customerCode: col.customerCode || col.customer_code || "",
+          customerName: col.customerName || col.customer_name || "",
+          employeeId: col.employeeId ?? col.employee_id,
+          employeeName: col.employeeName || col.employee_name || "",
+          division: col.divisionId ? `DIV${col.divisionId}` : (col.division || "DIV1"),
+          remarks: col.remarks || col.notes || "",
+          notes: col.notes || col.remarks || "",
+          collectionDate: col.collectionDate || col.collection_date || "",
+          paymentMethod: col.paymentMethod || col.payment_method || "Cash"
         }));
         setCollections(formattedColls);
       }
@@ -222,6 +232,12 @@ export const FinanceProvider = ({ children }) => {
       const divisionNum = divStr === "DIV2" || customerData.divisionId === 2 ? 2 : 1;
       const custAddress = customerData.address || "Main Commercial Hub";
 
+      const empInput = customerData.assignedEmployeeId;
+      const matchedEmp = employees.find(
+        (e) => e.id === empInput || e.employeeId === empInput || e.rawId === empInput
+      );
+      const resolvedEmpId = matchedEmp ? (matchedEmp.rawId || matchedEmp.id) : (empInput && !isNaN(empInput) ? Number(empInput) : null);
+
       const payload = {
         action: "create",
         customerId: reqCustId,
@@ -230,7 +246,7 @@ export const FinanceProvider = ({ children }) => {
         mobile: phoneNum,
         address: custAddress,
         divisionId: divisionNum,
-        assignedEmployeeId: customerData.assignedEmployeeId ? Number(customerData.assignedEmployeeId) : null,
+        assignedEmployeeId: resolvedEmpId,
         status: "Active"
       };
 
@@ -251,6 +267,14 @@ export const FinanceProvider = ({ children }) => {
     try {
       const targetCust = customers.find((c) => c.id === id || c.customerId === id || c.rawId === id);
       if (targetCust?.rawId) {
+        const empInput = updatedData.assignedEmployeeId;
+        const matchedEmp = employees.find(
+          (e) => e.id === empInput || e.employeeId === empInput || e.rawId === empInput
+        );
+        const resolvedEmpId = matchedEmp
+          ? (matchedEmp.rawId || matchedEmp.id)
+          : (empInput && !isNaN(empInput) ? Number(empInput) : targetCust.assignedEmployeeId);
+
         const res = await updateCustomerApi({
           id: targetCust.rawId,
           customerId: updatedData.customerId || targetCust.customerId,
@@ -258,7 +282,7 @@ export const FinanceProvider = ({ children }) => {
           phone: updatedData.phone || updatedData.mobile || targetCust.phone,
           address: updatedData.address || targetCust.address,
           divisionId: updatedData.division === "DIV2" || updatedData.divisionId === 2 ? 2 : 1,
-          assignedEmployeeId: updatedData.assignedEmployeeId ? Number(updatedData.assignedEmployeeId) : targetCust.assignedEmployeeId,
+          assignedEmployeeId: resolvedEmpId,
           status: updatedData.status || targetCust.status
         });
         if (res && res.success) {

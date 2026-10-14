@@ -12,7 +12,6 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
     alternateMobile: "",
     occupation: "",
     aadhaar: "",
-    pan: "",
     assignedDivision: "DIV1",
     assignedEmployeeId: ""
   });
@@ -32,11 +31,19 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
         alternateMobile: customerToEdit.alternateMobile || "",
         occupation: customerToEdit.occupation || "",
         aadhaar: customerToEdit.aadhaar || "",
-        pan: customerToEdit.pan || "",
         assignedDivision: customerToEdit.assignedDivision || "DIV1",
         assignedEmployeeId: customerToEdit.assignedEmployeeId || ""
       });
     } else {
+      const defaultDiv = "DIV1";
+      const defaultEmp = employees.find(
+        (e) =>
+          (e.division === defaultDiv || (defaultDiv === "DIV1" && e.divisionId === 1) || (defaultDiv === "DIV2" && e.divisionId === 2)) &&
+          e.status === "Active"
+      ) || employees.find(
+        (e) => e.division === defaultDiv || (defaultDiv === "DIV1" && e.divisionId === 1) || (defaultDiv === "DIV2" && e.divisionId === 2)
+      );
+
       setFormData({
         customerId: "",
         name: "",
@@ -44,9 +51,8 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
         alternateMobile: "",
         occupation: "",
         aadhaar: "",
-        pan: "",
-        assignedDivision: "DIV1",
-        assignedEmployeeId: employees.find((e) => e.division === "DIV1")?.id || ""
+        assignedDivision: defaultDiv,
+        assignedEmployeeId: defaultEmp ? defaultEmp.id : ""
       });
     }
   }, [customerToEdit, isOpen, employees]);
@@ -56,7 +62,29 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setErrorMsg("");
-    setFormData((prev) => ({ ...prev, [name]: value }));
+
+    if (name === "assignedDivision") {
+      const matchedEmp = employees.find(
+        (emp) =>
+          (emp.division === value ||
+           (value === "DIV1" && emp.divisionId === 1) ||
+           (value === "DIV2" && emp.divisionId === 2)) &&
+          emp.status === "Active"
+      ) || employees.find(
+        (emp) =>
+          emp.division === value ||
+          (value === "DIV1" && emp.divisionId === 1) ||
+          (value === "DIV2" && emp.divisionId === 2)
+      );
+
+      setFormData((prev) => ({
+        ...prev,
+        assignedDivision: value,
+        assignedEmployeeId: matchedEmp ? matchedEmp.id : ""
+      }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -93,7 +121,12 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
     }
   };
 
-  const availableEmployees = employees.filter((e) => e.division === formData.assignedDivision);
+  const availableEmployees = employees.filter(
+    (e) =>
+      e.division === formData.assignedDivision ||
+      (formData.assignedDivision === "DIV1" && e.divisionId === 1) ||
+      (formData.assignedDivision === "DIV2" && e.divisionId === 2)
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs overflow-y-auto">
@@ -216,19 +249,6 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
                 onChange={handleChange}
                 placeholder="4532 8901 1234"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 font-mono font-bold"
-              />
-            </div>
-
-            {/* PAN Number */}
-            <div>
-              <label className="block font-bold mb-1.5 text-gray-700">PAN Number</label>
-              <input
-                type="text"
-                name="pan"
-                value={formData.pan}
-                onChange={handleChange}
-                placeholder="ABCDE1234F"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono font-bold text-gray-900"
               />
             </div>
 
