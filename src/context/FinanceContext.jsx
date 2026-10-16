@@ -73,18 +73,21 @@ export const FinanceProvider = ({ children }) => {
       ]);
 
       if (custRes.status === "fulfilled" && custRes.value?.success && Array.isArray(custRes.value.data)) {
-        const formattedCusts = custRes.value.data.map((c) => ({
-          ...c,
-          id: c.customerId || `CUST-${c.id}`,
-          rawId: c.id,
-          customerId: c.customerId,
-          phone: c.phone || c.mobile || "",
-          mobile: c.phone || c.mobile || "",
-          division: c.divisionId ? `DIV${c.divisionId}` : (c.divisionName || "DIV1"),
-          assignedDivision: c.divisionId ? `DIV${c.divisionId}` : "DIV1",
-          assignedEmployeeId: c.assignedEmployeeId,
-          assignedEmployeeName: c.assignedEmployeeName || ""
-        }));
+        const formattedCusts = custRes.value.data.map((c) => {
+          const numId = String(c.customerId || c.id || "").trim();
+          return {
+            ...c,
+            id: numId,
+            rawId: c.id,
+            customerId: numId,
+            phone: c.phone || c.mobile || "",
+            mobile: c.phone || c.mobile || "",
+            division: c.divisionId ? `DIV${c.divisionId}` : (c.divisionName || "DIV1"),
+            assignedDivision: c.divisionId ? `DIV${c.divisionId}` : "DIV1",
+            assignedEmployeeId: c.assignedEmployeeId,
+            assignedEmployeeName: c.assignedEmployeeName || ""
+          };
+        });
         setCustomers(formattedCusts);
       }
 
@@ -224,7 +227,7 @@ export const FinanceProvider = ({ children }) => {
   // --- CUSTOMER ACTIONS ---
   const addCustomer = async (customerData) => {
     const phoneNum = customerData.phone || customerData.mobile || "";
-    const reqCustId = (customerData.customerId || "").trim();
+    const reqCustId = (customerData.customerId || "").toString().replace(/\D/g, "").trim();
     const reqName = (customerData.name || "").trim();
 
     try {
@@ -275,9 +278,13 @@ export const FinanceProvider = ({ children }) => {
           ? (matchedEmp.rawId || matchedEmp.id)
           : (empInput && !isNaN(empInput) ? Number(empInput) : targetCust.assignedEmployeeId);
 
+        const cleanCustId = updatedData.customerId !== undefined
+          ? String(updatedData.customerId).replace(/\D/g, "").trim()
+          : targetCust.customerId;
+
         const res = await updateCustomerApi({
           id: targetCust.rawId,
-          customerId: updatedData.customerId || targetCust.customerId,
+          customerId: cleanCustId,
           name: updatedData.name || targetCust.name,
           phone: updatedData.phone || updatedData.mobile || targetCust.phone,
           address: updatedData.address || targetCust.address,
@@ -321,11 +328,21 @@ export const FinanceProvider = ({ children }) => {
   // --- LOAN ACTIONS ---
   const addLoan = async (loanData) => {
     try {
+      const loanAmt = Number(loanData.loanAmount || loanData.principalAmount || loanData.totalPayable || 0);
+      const interestRate = Number(loanData.interestRate ?? settings.defaultInterestRate ?? 15);
+      const interestDeduction = (loanAmt * interestRate) / 100;
+      const disbursed = Number(loanData.disbursedAmount) || (loanAmt - interestDeduction);
+      const totalPay = Number(loanData.totalPayable) || loanAmt;
+
       const payload = {
         customerId: loanData.customerId || loanData.customerCode,
-        principalAmount: Number(loanData.principalAmount),
-        interestRate: Number(loanData.interestRate || settings.defaultInterestRate),
-        loanType: loanData.loanType || "Personal Finance Loan",
+        loanAmount: loanAmt,
+        principalAmount: disbursed,
+        disbursedAmount: disbursed,
+        totalPayable: totalPay,
+        remainingBalance: totalPay,
+        interestRate: interestRate,
+        loanType: loanData.loanType || "Daily Collection Loan",
         collectionType: loanData.collectionType || "Daily",
         installmentAmount: Number(loanData.installmentAmount || 0),
         loanDate: loanData.loanDate || new Date().toISOString().split("T")[0],
@@ -352,8 +369,10 @@ export const FinanceProvider = ({ children }) => {
     try {
       const payload = {
         customerId: collectionData.customerId || collectionData.customerCode,
+        loanId: collectionData.loanId || collectionData.loan_id || null,
         amount: Number(collectionData.amount),
         paymentMethod: collectionData.paymentMethod || "Cash",
+        collectionDate: collectionData.collectionDate || collectionData.collection_date || new Date().toISOString().split("T")[0],
         referenceNumber: collectionData.referenceNumber || collectionData.reference_number || "",
         notes: collectionData.remarks || collectionData.notes || "Daily Collection"
       };
@@ -381,6 +400,7 @@ export const FinanceProvider = ({ children }) => {
           collectionId: collId,
           amount: Number(updatedData.amount),
           paymentMethod: updatedData.paymentMethod,
+          collectionDate: updatedData.collectionDate || updatedData.collection_date,
           remarks: updatedData.remarks || updatedData.notes || ""
         });
         if (res && res.success) {

@@ -356,7 +356,7 @@ const CollectionsPage = () => {
                       {col.customerName}
                     </td>
                     <td className="p-3.5 text-center font-mono font-bold text-blue-600">
-                      {col.customerCode || col.customerId || "CUS001"}
+                      {col.customerCode || col.customerId || "—"}
                     </td>
                     <td className="p-3.5 text-center">
                       <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold border border-blue-200">
@@ -425,7 +425,7 @@ const CollectionsPage = () => {
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-gray-500 font-mono">
-                  <span>ID: {col.customerId || "CUS001"}</span>
+                  <span>ID: {col.customerCode || col.customerId || "—"}</span>
                   <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold">
                     {col.division}
                   </span>

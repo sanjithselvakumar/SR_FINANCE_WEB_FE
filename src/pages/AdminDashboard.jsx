@@ -66,9 +66,17 @@ const AdminDashboard = () => {
     );
   };
 
-  const todaysCollectionTotal = filteredCollections
-    .filter(isTodayCollection)
-    .reduce((sum, col) => sum + Number(col.amount || 0), 0);
+  const todayCollections = filteredCollections.filter(isTodayCollection);
+  const todaysCollectionCount = todayCollections.length;
+  const todaysCollectionTotal = todayCollections.reduce((sum, col) => sum + Number(col.amount || 0), 0);
+
+  const currentHour = today.getHours();
+  const timeGreeting =
+    currentHour < 12
+      ? "GOOD MORNING"
+      : currentHour < 17
+      ? "GOOD AFTERNOON"
+      : "GOOD EVENING";
 
   const pendingRequestsCount = filteredChangeRequests.length;
 
@@ -83,23 +91,24 @@ const AdminDashboard = () => {
 
   return (
     <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto bg-slate-50/50 min-h-screen text-gray-900 pb-20 md:pb-8">
-      {/* Top Header Greeting & Logout */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
+      {/* Top Header Greeting Banner - Exactly matching Image 2 */}
+      <div className="relative overflow-hidden p-6 md:p-7 rounded-2xl bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0284C7] text-white shadow-md shadow-blue-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 tracking-tight">
-              Welcome Admin
-            </h1>
-          </div>
-          <p className="text-xs text-gray-500 font-semibold mt-1">
-            Business Overview & Dashboard Control
+          <span className="text-[11px] font-extrabold text-blue-200 tracking-widest uppercase block">
+            {timeGreeting}
+          </span>
+          <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight mt-0.5">
+            SR FINANCE Admin
+          </h1>
+          <p className="text-xs md:text-sm text-blue-100 font-medium mt-1.5">
+            You have <strong className="font-black text-white">{todaysCollectionCount}</strong> collections scheduled today
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+        <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
           <button
             onClick={() => navigate("/customers/add")}
-            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-blue-700 text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>+ Add Customer</span>
@@ -107,7 +116,7 @@ const AdminDashboard = () => {
 
           <button
             onClick={handleLogout}
-            className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-extrabold transition-all flex items-center gap-1.5"
+            className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer"
             title="Logout Admin Session"
           >
             <LogOut className="w-4 h-4" />

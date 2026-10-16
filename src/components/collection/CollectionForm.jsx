@@ -1,23 +1,29 @@
-import React, { useState } from "react";
-import { Search, CheckCircle2, Receipt } from "lucide-react";
+import React, { useState, useMemo } from "react";
+import { Search, CheckCircle2, Receipt, Layers, Calendar, AlertCircle } from "lucide-react";
 import { useFinance } from "../../context/FinanceContext";
 import { useAuth } from "../../context/AuthContext";
-import { formatCurrency } from "../../utils/formatters";
+import { formatCurrency, formatDate } from "../../utils/formatters";
 
 const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
   const { customers, loans, addCollection } = useFinance();
   const { currentUser, isAdmin, activeDivisionFilter } = useAuth();
 
+  const [selectedCustomer, setSelectedCustomer] = useState(preselectedCustomer || null);
   const [customerSearchQuery, setCustomerSearchQuery] = useState(
     preselectedCustomer ? `${preselectedCustomer.name} (${preselectedCustomer.id})` : ""
   );
   const [selectedLoan, setSelectedLoan] = useState(() => {
     if (preselectedCustomer) {
+      const custLoans = loans.filter(
+        (l) => (l.customerId === preselectedCustomer.rawId || 
+                l.customerCode === preselectedCustomer.id || 
+                l.customerCode === preselectedCustomer.customerId)
+      );
       return (
-        loans.find(
-          (l) => (l.customerId === preselectedCustomer.rawId || l.customerCode === preselectedCustomer.id || l.customerCode === preselectedCustomer.customerId) && 
-                 (l.status === "Active" || l.status === "Overdue")
-        ) || null
+        custLoans.find((l) => (l.status === "Active" || l.status === "Overdue") && Number(l.remainingBalance || 0) > 0) ||
+        custLoans.find((l) => l.status === "Active" || l.status === "Overdue") ||
+        custLoans[0] ||
+        null
       );
     }
     return null;
@@ -45,17 +51,41 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
       )
     : [];
 
-  const handleSelectCustomer = (cust) => {
-    const foundLoan = loans.find(
-      (l) => (l.customerId === cust.rawId || l.customerCode === cust.id || l.customerCode === cust.customerId) && 
-             (l.status === "Active" || l.status === "Overdue")
+  // Active loans for the currently selected customer
+  const customerActiveLoans = useMemo(() => {
+    if (!selectedCustomer) return [];
+    const custId = String(selectedCustomer.rawId || selectedCustomer.id);
+    const custCode = String(selectedCustomer.id || selectedCustomer.customerId);
+
+    return loans.filter(
+      (l) =>
+        (String(l.customerId) === custId ||
+         String(l.customerId) === custCode ||
+         String(l.customerCode) === custId ||
+         String(l.customerCode) === custCode) &&
+        (l.status === "Active" || l.status === "Overdue") &&
+        Number(l.remainingBalance || 0) > 0
     );
+  }, [selectedCustomer, loans]);
+
+  const handleSelectCustomer = (cust) => {
+    setSelectedCustomer(cust);
+    const custLoans = loans.filter(
+      (l) => (String(l.customerId) === String(cust.rawId || cust.id) || 
+              String(l.customerCode) === String(cust.id || cust.customerId))
+    );
+    const activeUnpaid = custLoans.filter(
+      (l) => (l.status === "Active" || l.status === "Overdue") && Number(l.remainingBalance || 0) > 0
+    );
+    const foundLoan = activeUnpaid[0] || custLoans.find((l) => l.status === "Active" || l.status === "Overdue") || custLoans[0];
+
     if (foundLoan) {
       setSelectedLoan(foundLoan);
-      setAmount(foundLoan.installmentAmount);
+      setAmount(foundLoan.installmentAmount > 0 ? foundLoan.installmentAmount : (foundLoan.remainingBalance || ""));
       setCustomerSearchQuery(`${cust.name} (${cust.id})`);
     } else {
-      alert(`No active or overdue loan found for ${cust.name}`);
+      setSelectedLoan(null);
+      alert(`No active loan found for ${cust.name}`);
     }
   };
 
@@ -67,7 +97,7 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
     }
 
     const newCollection = addCollection({
-      loanId: selectedLoan.id,
+      loanId: selectedLoan.rawId || selectedLoan.id,
       loanNumber: selectedLoan.loanNumber,
       customerId: selectedLoan.customerId,
       customerName: selectedLoan.customerName,
@@ -160,18 +190,65 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
           )}
         </div>
 
+        {/* MULTI-LOAN SELECTOR (When customer has 2 or more active loans) */}
+        {customerActiveLoans.length > 1 && (
+          <div className="p-3.5 bg-blue-50/80 rounded-2xl border border-blue-200 space-y-2 animate-in fade-in">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-black text-blue-900 flex items-center gap-1.5">
+                <Layers className="w-4 h-4 text-blue-600" />
+                <span>Select Target Loan ({customerActiveLoans.length} Active Loans Found) *</span>
+              </label>
+              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-blue-200 text-blue-900">
+                Multi-Loan Customer
+              </span>
+            </div>
+            <select
+              value={selectedLoan ? (selectedLoan.rawId || selectedLoan.id) : ""}
+              onChange={(e) => {
+                const chosen = customerActiveLoans.find(
+                  (l) => String(l.rawId || l.id) === e.target.value || l.loanNumber === e.target.value
+                );
+                if (chosen) {
+                  setSelectedLoan(chosen);
+                  setAmount(chosen.installmentAmount > 0 ? chosen.installmentAmount : (chosen.remainingBalance || ""));
+                }
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-blue-300 font-extrabold text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            >
+              {customerActiveLoans.map((l) => (
+                <option key={l.id || l.loanNumber} value={l.rawId || l.id}>
+                  Loan #{l.loanNumber || `LN-${l.id}`} &bull; Total: {formatCurrency(l.totalPayable)} &bull; Remaining: {formatCurrency(l.remainingBalance)} (Started: {formatDate(l.loanDate || l.createdAt)})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {/* Selected Loan Banner */}
         {selectedLoan && (
           <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex flex-col md:flex-row md:items-center justify-between gap-3 animate-in fade-in">
             <div>
-              <span className="font-mono font-extrabold text-blue-800 text-sm">
-                Loan #{selectedLoan.loanNumber}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-extrabold text-blue-800 text-sm">
+                  Loan #{selectedLoan.loanNumber || `LN-${selectedLoan.id}`}
+                </span>
+                {customerActiveLoans.length > 1 && (
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-blue-600 text-white">
+                    Selected Loan
+                  </span>
+                )}
+              </div>
               <p className="font-extrabold text-gray-900 text-xs mt-0.5">
                 Customer: {selectedLoan.customerName} ({selectedLoan.customerCode || selectedLoan.customerId})
               </p>
-              <p className="text-[11px] text-gray-600 font-bold">
-                {selectedLoan.loanType} &bull; Division: {selectedLoan.division}
+              <p className="text-[11px] text-gray-600 font-bold flex items-center gap-2 mt-0.5">
+                <span>{selectedLoan.loanType} &bull; {selectedLoan.division}</span>
+                {(selectedLoan.loanDate || selectedLoan.createdAt) && (
+                  <span className="text-blue-700 font-semibold flex items-center gap-1">
+                    <Calendar className="w-3 h-3 text-blue-600 inline" />
+                    Started: {formatDate(selectedLoan.loanDate || selectedLoan.createdAt)}
+                  </span>
+                )}
               </p>
             </div>
 

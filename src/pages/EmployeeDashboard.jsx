@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useFinance } from "../context/FinanceContext";
 import { useAuth } from "../context/AuthContext";
-import { formatCurrency } from "../utils/formatters";
+import { formatCurrency, formatDate } from "../utils/formatters";
 import {
   Users,
   CalendarCheck,
@@ -10,7 +10,9 @@ import {
   PlusCircle,
   X,
   Save,
-  Search
+  Search,
+  Layers,
+  Calendar
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -45,8 +47,10 @@ const EmployeeDashboard = () => {
   // Add Collection Modal State
   const [isAddCollectionOpen, setIsAddCollectionOpen] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [selectedLoanId, setSelectedLoanId] = useState("");
   const [customerSearchQuery, setCustomerSearchQuery] = useState("");
   const [collectAmount, setCollectAmount] = useState("");
+  const [collectionDate, setCollectionDate] = useState(new Date().toISOString().split("T")[0]);
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [remarks, setRemarks] = useState("Daily Collection");
 
@@ -60,17 +64,39 @@ const EmployeeDashboard = () => {
     return matchName || matchId || matchMobile;
   });
 
-  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId || c.customerId === selectedCustomerId);
-  const activeLoan = selectedCustomer
-    ? loans.find(
-        (l) => l.customerId === selectedCustomer.id && (l.status === "Active" || l.status === "Overdue")
+  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId || c.customerId === selectedCustomerId || String(c.rawId) === String(selectedCustomerId));
+  
+  // Find customer active loan (with remaining balance > 0 if available)
+  const customerLoans = selectedCustomer
+    ? loans.filter(
+        (l) => (String(l.customerId) === String(selectedCustomer.rawId || selectedCustomer.id) ||
+                String(l.customerCode) === String(selectedCustomer.id || selectedCustomer.customerId))
       )
-    : null;
+    : [];
+
+  const customerActiveLoans = customerLoans.filter(
+    (l) => (l.status === "Active" || l.status === "Overdue") && Number(l.remainingBalance || 0) > 0
+  );
+
+  const activeLoan =
+    (selectedLoanId &&
+      customerLoans.find(
+        (l) =>
+          String(l.id) === String(selectedLoanId) ||
+          String(l.rawId) === String(selectedLoanId) ||
+          l.loanNumber === selectedLoanId
+      )) ||
+    customerActiveLoans[0] ||
+    customerLoans.find((l) => l.status === "Active" || l.status === "Overdue") ||
+    customerLoans[0] ||
+    null;
 
   const handleOpenModal = () => {
     setSelectedCustomerId("");
+    setSelectedLoanId("");
     setCustomerSearchQuery("");
     setCollectAmount("");
+    setCollectionDate(new Date().toISOString().split("T")[0]);
     setPaymentMethod("Cash");
     setRemarks("Daily Collection");
     setIsAddCollectionOpen(true);
@@ -88,14 +114,15 @@ const EmployeeDashboard = () => {
     }
 
     addCollection({
-      loanId: activeLoan ? activeLoan.id : `LN-${selectedCustomer.id}`,
-      loanNumber: activeLoan ? activeLoan.loanNumber : `SRF-LN-${selectedCustomer.id}`,
+      loanId: activeLoan ? (activeLoan.rawId || activeLoan.id) : null,
+      loanNumber: activeLoan ? activeLoan.loanNumber : null,
       customerId: selectedCustomer.id,
       customerName: selectedCustomer.name,
       division: selectedCustomer.assignedDivision,
       employeeId: currentUser?.id || "EMP1002",
       employeeName: currentUser?.name || "Employee",
       amount: Number(collectAmount),
+      collectionDate,
       paymentMethod,
       remarks: remarks || "Daily Collection",
       showReceipt: false
@@ -104,23 +131,33 @@ const EmployeeDashboard = () => {
     setIsAddCollectionOpen(false);
   };
 
+  const currentHour = new Date().getHours();
+  const timeGreeting =
+    currentHour < 12
+      ? "GOOD MORNING"
+      : currentHour < 17
+      ? "GOOD AFTERNOON"
+      : "GOOD EVENING";
+
   return (
     <div className="p-4 md:p-8 space-y-8 max-w-7xl mx-auto bg-white min-h-screen text-gray-900">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Header Banner - Matching Royal Blue Gradient Style */}
+      <div className="relative overflow-hidden p-6 md:p-7 rounded-2xl bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0284C7] text-white shadow-md shadow-blue-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
-            Employee Workstation
+          <span className="text-[11px] font-extrabold text-blue-200 tracking-widest uppercase block">
+            {timeGreeting}
+          </span>
+          <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight mt-0.5">
+            {currentUser?.name || "Employee"}
           </h1>
-          <p className="text-xs text-gray-600 font-semibold mt-1">
-            Welcome back, <span className="font-extrabold text-blue-700">{currentUser?.name}</span> &bull; Division:{" "}
-            <span className="font-extrabold text-gray-900">{empDivision}</span>
+          <p className="text-xs md:text-sm text-blue-100 font-medium mt-1.5">
+            You have <strong className="font-black text-white">{todaysCollectionCount}</strong> collections completed today &bull; Division: <strong className="font-black text-white">{empDivision}</strong>
           </p>
         </div>
 
         <button
           onClick={handleOpenModal}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-800 hover:from-blue-700 hover:to-indigo-900 text-white text-xs font-extrabold shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 text-center cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-blue-700 text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-2 text-center cursor-pointer self-start sm:self-auto shrink-0"
         >
           <PlusCircle className="w-4 h-4" />
           <span>Add Collection</span>
@@ -289,12 +326,54 @@ const EmployeeDashboard = () => {
                     </div>
                   </div>
 
+                  {/* Multi-Loan Target Selector */}
+                  {customerActiveLoans.length > 1 && (
+                    <div className="space-y-1 pt-1">
+                      <label className="block text-[11px] font-black text-blue-900 flex items-center justify-between">
+                        <span className="flex items-center gap-1">
+                          <Layers className="w-3.5 h-3.5 text-blue-600" />
+                          Target Loan ({customerActiveLoans.length} Active Loans) *
+                        </span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-extrabold">
+                          Multi-Loan
+                        </span>
+                      </label>
+                      <select
+                        value={activeLoan ? (activeLoan.rawId || activeLoan.id) : ""}
+                        onChange={(e) => {
+                          setSelectedLoanId(e.target.value);
+                          const chosen = customerActiveLoans.find(
+                            (l) => String(l.rawId || l.id) === e.target.value || l.loanNumber === e.target.value
+                          );
+                          if (chosen && chosen.installmentAmount > 0) {
+                            setCollectAmount(String(chosen.installmentAmount));
+                          }
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-blue-300 font-extrabold text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      >
+                        {customerActiveLoans.map((l) => (
+                          <option key={l.id || l.loanNumber} value={l.rawId || l.id}>
+                            Loan #{l.loanNumber || `LN-${l.id}`} &bull; Bal: {formatCurrency(l.remainingBalance)} (Started: {formatDate(l.loanDate || l.createdAt)})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
                   {/* Active Loan Details */}
                   {activeLoan ? (
                     <div className="bg-white p-3 rounded-xl border border-blue-200 space-y-2 mt-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-bold text-gray-700">Active Loan:</span>
-                        <span className="font-mono font-extrabold text-blue-800">{activeLoan.loanNumber}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-extrabold text-blue-800">{activeLoan.loanNumber}</span>
+                          {(activeLoan.loanDate || activeLoan.createdAt) && (
+                            <span className="text-[10px] text-gray-500 font-bold flex items-center gap-1">
+                              <Calendar className="w-3 h-3 text-blue-600" />
+                              {formatDate(activeLoan.loanDate || activeLoan.createdAt)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-[11px] font-extrabold pt-2 border-t border-gray-100">
                         <div>
@@ -319,20 +398,35 @@ const EmployeeDashboard = () => {
                 </div>
               )}
 
-              {/* Collection Amount (₹) */}
-              <div className="space-y-1.5">
-                <label className="block font-extrabold text-gray-700">
-                  Collection Amount (₹) <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  type="number"
-                  required
-                  min="1"
-                  value={collectAmount}
-                  onChange={(e) => setCollectAmount(e.target.value)}
-                  placeholder="Enter amount (e.g. 500)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-extrabold text-sm text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+              {/* Collection Amount & Date Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="block font-extrabold text-gray-700">
+                    Collection Amount (₹) <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={collectAmount}
+                    onChange={(e) => setCollectAmount(e.target.value)}
+                    placeholder="Enter amount (e.g. 500)"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-extrabold text-sm text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block font-extrabold text-gray-700">
+                    Collection Date <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={collectionDate}
+                    onChange={(e) => setCollectionDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs"
+                  />
+                </div>
               </div>
 
               {/* Payment Method */}

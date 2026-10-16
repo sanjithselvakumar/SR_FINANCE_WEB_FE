@@ -169,7 +169,7 @@ export const exportMonthlyCollectionsToExcel = (
 export const downloadCustomerImportTemplate = () => {
   const sampleData = [
     {
-      "Customer ID": "CUS010",
+      "Customer ID": "101",
       "Name": "Ramesh Kumar",
       "Phone": "9876543210",
       "Division": "DIV1",
@@ -177,7 +177,7 @@ export const downloadCustomerImportTemplate = () => {
       "Agent ID": "1"
     },
     {
-      "Customer ID": "CUS011",
+      "Customer ID": "102",
       "Name": "Priya Sharma",
       "Phone": "9812345678",
       "Division": "DIV2",
@@ -220,8 +220,9 @@ export const parseCustomerExcelFile = (file) => {
             normalized[cleanKey] = row[k]?.toString().trim() || "";
           });
 
-          // Match keys
-          const customerId = normalized["customerid"] || normalized["custid"] || normalized["id"] || "";
+          // Match keys (strictly numeric customer ID)
+          const rawCustId = normalized["customerid"] || normalized["custid"] || normalized["id"] || "";
+          const customerId = rawCustId.toString().replace(/\D/g, "");
           const name = normalized["name"] || normalized["fullname"] || normalized["customername"] || "";
           const phone = normalized["phone"] || normalized["phonenumber"] || normalized["mobile"] || normalized["mobile number"] || "";
           const division = normalized["division"] || normalized["divisionid"] || "DIV1";

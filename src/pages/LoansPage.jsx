@@ -120,8 +120,8 @@ const LoansPage = () => {
                 <th className="p-4 text-center">Loan Details</th>
                 <th className="p-4 text-center">Customer Name</th>
                 <th className="p-4 text-center">Division</th>
-                <th className="p-4 text-center">Principal & Interest</th>
-                <th className="p-4 text-center">Total & Paid</th>
+                <th className="p-4 text-center">Given Cash (In Hand)</th>
+                <th className="p-4 text-center">Loan Amount & Balance</th>
                 <th className="p-4 text-center">Installment</th>
                 <th className="p-4 text-center">Status</th>
                 {isAdmin && <th className="p-4 text-center">Update Status</th>}
@@ -163,18 +163,18 @@ const LoansPage = () => {
                       </span>
                     </td>
 
-                    {/* Principal & Rate */}
+                    {/* Given Cash & Rate */}
                     <td className="p-4 text-center">
-                      <div className="font-extrabold text-gray-900">
-                        {formatCurrency(loan.principalAmount)}
+                      <div className="font-extrabold text-emerald-700">
+                        {formatCurrency(loan.disbursedAmount || loan.principalAmount)}
                       </div>
-                      <div className="text-[10px] text-blue-700 font-extrabold">@{loan.interestRate}% Interest</div>
+                      <div className="text-[10px] text-amber-700 font-extrabold">In-Hand (-{loan.interestRate}%)</div>
                     </td>
 
                     {/* Total & Remaining Balance */}
                     <td className="p-4 text-center">
                       <div className="text-gray-900 font-bold">
-                        Total: <span>{formatCurrency(loan.totalPayable)}</span>
+                        Loan Amt: <span>{formatCurrency(loan.loanAmount || loan.totalPayable)}</span>
                       </div>
                       <div className="text-rose-600 font-extrabold text-[11px]">
                         Remaining: {formatCurrency(loan.remainingBalance)}

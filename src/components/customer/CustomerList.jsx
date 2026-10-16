@@ -30,10 +30,19 @@ const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
         </thead>
         <tbody className="divide-y divide-gray-100 text-xs font-bold text-gray-800">
           {customers.map((cust) => {
-            const activeLoan = loans?.find(
-              (l) => (l.customerId === cust.rawId || l.customerCode === cust.id || l.customerCode === cust.customerId) && 
-                     (l.status === "Active" || l.status === "Overdue")
+            const custLoans = loans?.filter(
+              (l) => (String(l.customerId) === String(cust.rawId || cust.id) ||
+                      String(l.customerCode) === String(cust.id || cust.customerId))
+            ) || [];
+
+            const activeLoans = custLoans.filter(
+              (l) => (l.status === "Active" || l.status === "Overdue") && Number(l.remainingBalance || 0) > 0
             );
+            const effectiveLoans = activeLoans.length > 0 ? activeLoans : (custLoans.filter(l => l.status === "Active" || l.status === "Overdue").length > 0 ? custLoans.filter(l => l.status === "Active" || l.status === "Overdue") : custLoans);
+            const hasLoans = effectiveLoans.length > 0;
+            const combinedTotalPayable = effectiveLoans.reduce((sum, l) => sum + Number(l.totalPayable || 0), 0);
+            const combinedRemainingBalance = effectiveLoans.reduce((sum, l) => sum + Number(l.remainingBalance || 0), 0);
+            const isMultiLoan = activeLoans.length > 1;
 
             return (
             <tr
@@ -81,10 +90,23 @@ const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
 
               {/* Loan Amount */}
               <td className="p-3.5">
-                {activeLoan ? (
+                {hasLoans ? (
                   <div className="flex flex-col">
-                    <span className="font-extrabold text-emerald-700">{formatCurrency(activeLoan.totalPayable)}</span>
-                    <span className="text-[10px] text-gray-500 font-semibold">Bal: <span className="text-rose-600">{formatCurrency(activeLoan.remainingBalance)}</span></span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-extrabold text-emerald-700">
+                        {formatCurrency(combinedTotalPayable)}
+                      </span>
+                      {isMultiLoan && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[9px] font-black border border-blue-200">
+                          {activeLoans.length} Loans
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-gray-500 font-semibold">
+                      Bal: <span className={Number(combinedRemainingBalance) === 0 ? "text-emerald-600 font-extrabold" : "text-rose-600 font-extrabold"}>
+                        {formatCurrency(combinedRemainingBalance)}
+                      </span>
+                    </span>
                   </div>
                 ) : (
                   <span className="text-[11px] text-gray-400 font-medium italic">No active loan</span>

@@ -25,9 +25,11 @@ const LoanFormModal = ({ isOpen, onClose, customerIdDefault = "" }) => {
     }
   }, [customerIdDefault, customers, isOpen]);
 
-  const principal = Number(formData.principalAmount) || 0;
+  const loanAmount = Number(formData.principalAmount) || 0;
   const rate = Number(formData.interestRate) || 0;
-  const totalPayable = principal + (principal * rate) / 100;
+  const interestAmount = (loanAmount * rate) / 100;
+  const disbursedAmount = Math.max(0, loanAmount - interestAmount);
+  const totalPayable = loanAmount;
 
   if (!isOpen) return null;
 
@@ -46,6 +48,12 @@ const LoanFormModal = ({ isOpen, onClose, customerIdDefault = "" }) => {
 
     addLoan({
       ...formData,
+      loanAmount,
+      disbursedAmount,
+      principalAmount: disbursedAmount,
+      interestRate: rate,
+      totalPayable,
+      remainingBalance: totalPayable,
       customerName: selectedCust.name,
       division: selectedCust.assignedDivision
     });
@@ -194,14 +202,48 @@ const LoanFormModal = ({ isOpen, onClose, customerIdDefault = "" }) => {
           </div>
 
           {/* Live Calculation Box */}
-          <div className="p-4 bg-blue-50 border border-blue-200 rounded-2xl flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2 text-blue-900 font-extrabold">
-              <Calculator className="w-5 h-5 text-blue-600" />
-              <span>Calculated Total Payable:</span>
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
+            <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2 text-gray-900 font-extrabold">
+                <Calculator className="w-4 h-4 text-blue-600" />
+                <span>Daily Collection Calculation (Upfront Interest Deduction)</span>
+              </div>
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                Customer Repays Loan Amount Only
+              </span>
             </div>
-            <span className="font-extrabold text-base text-blue-700">
-              {formatCurrency(totalPayable)}
-            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div className="p-2 rounded-xl bg-white border border-gray-200">
+                <span className="text-[10px] font-bold text-gray-500 uppercase block">Loan Amount</span>
+                <span className="text-xs font-black text-gray-900 font-mono">
+                  {formatCurrency(loanAmount)}
+                </span>
+              </div>
+              <div className="p-2 rounded-xl bg-amber-50 border border-amber-200">
+                <span className="text-[10px] font-bold text-amber-800 uppercase block">
+                  Less Interest ({rate}%)
+                </span>
+                <span className="text-xs font-black text-amber-700 font-mono">
+                  - {formatCurrency(interestAmount)}
+                </span>
+              </div>
+              <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+                <span className="text-[10px] font-bold text-emerald-800 uppercase block">
+                  Cash Disbursed (In Hand)
+                </span>
+                <span className="text-xs font-black text-emerald-700 font-mono">
+                  {formatCurrency(disbursedAmount)}
+                </span>
+              </div>
+              <div className="p-2 rounded-xl bg-blue-50 border border-blue-200">
+                <span className="text-[10px] font-bold text-blue-800 uppercase block">
+                  Customer Repays
+                </span>
+                <span className="text-xs font-black text-blue-700 font-mono">
+                  {formatCurrency(totalPayable)}
+                </span>
+              </div>
+            </div>
           </div>
 
           <div className="pt-4 flex justify-center gap-3 border-t border-gray-200">

@@ -3,7 +3,7 @@ import { useFinance } from "../../context/FinanceContext";
 import { X, UserPlus, Save, AlertTriangle, CheckCircle2 } from "lucide-react";
 
 const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
-  const { addCustomer, updateCustomer, employees, settings } = useFinance();
+  const { addCustomer, updateCustomer, employees, settings, customers } = useFinance();
 
   const [formData, setFormData] = useState({
     customerId: "",
@@ -19,6 +19,19 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Compute next available numeric ID preview
+  const nextCustIdPreview = React.useMemo(() => {
+    let maxId = 0;
+    (customers || []).forEach((c) => {
+      const raw = String(c.customerId ?? c.id ?? "").replace(/\D/g, "");
+      const num = parseInt(raw, 10);
+      if (!isNaN(num) && num > maxId) {
+        maxId = num;
+      }
+    });
+    return String(maxId > 0 ? maxId + 1 : (customers?.length ? customers.length + 1 : 1));
+  }, [customers]);
 
   useEffect(() => {
     setErrorMsg("");
@@ -63,6 +76,12 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
     const { name, value } = e.target;
     setErrorMsg("");
 
+    if (name === "customerId") {
+      const numOnly = value.replace(/\D/g, "");
+      setFormData((prev) => ({ ...prev, customerId: numOnly }));
+      return;
+    }
+
     if (name === "assignedDivision") {
       const matchedEmp = employees.find(
         (emp) =>
@@ -99,11 +118,17 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
 
     setIsSubmitting(true);
     try {
+      const cleanCustId = formData.customerId.trim().replace(/\D/g, "");
+      const submitPayload = {
+        ...formData,
+        customerId: cleanCustId || (!customerToEdit ? nextCustIdPreview : "")
+      };
+
       let result;
       if (customerToEdit) {
-        result = await updateCustomer(customerToEdit.id, formData);
+        result = await updateCustomer(customerToEdit.id, submitPayload);
       } else {
-        result = await addCustomer(formData);
+        result = await addCustomer(submitPayload);
       }
 
       if (result && result.success) {
@@ -167,15 +192,17 @@ const CustomerFormModal = ({ isOpen, onClose, customerToEdit = null }) => {
             {/* Customer ID (Optional/Auto-generated) */}
             <div>
               <label className="block font-bold mb-1.5 text-gray-700">
-                Customer ID <span className="text-gray-400 font-normal text-[11px]">(Auto-generated if empty)</span>
+                Customer ID <span className="text-gray-400 font-normal text-[11px]">(Numbers only &bull; Auto if empty)</span>
               </label>
               <input
                 type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 name="customerId"
                 value={formData.customerId}
                 onChange={handleChange}
-                placeholder="e.g. CUST-110"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 font-mono font-bold uppercase"
+                placeholder={`e.g. ${nextCustIdPreview}`}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 font-mono font-bold"
               />
             </div>
 

@@ -19,6 +19,7 @@ import MonthlyCollectionsPage from "../pages/MonthlyCollectionsPage";
 import EmployeesPage from "../pages/EmployeesPage";
 import AddEmployeePage from "../pages/AddEmployeePage";
 import ProfilePage from "../pages/ProfilePage";
+import ReportsPage from "../pages/ReportsPage";
 import NotFoundPage from "../pages/NotFoundPage";
 
 import AdminChangeRequestsPage from "../pages/admin/ChangeRequestsPage";
@@ -84,6 +85,7 @@ const AppRoutes = () => {
           <Route path="/collections/monthly" element={<MonthlyCollectionsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/change-requests" element={<ChangeRequestsSwitch />} />
+          <Route path="/reports" element={<ReportsPage />} />
 
           {/* ADMIN ONLY ROUTES */}
           <Route element={<RoleRoute allowedRoles={["ADMIN"]} />}>
@@ -96,6 +98,7 @@ const AppRoutes = () => {
             <Route path="/admin/collections/daily" element={<CollectionsPage />} />
             <Route path="/admin/collections/monthly" element={<MonthlyCollectionsPage />} />
             <Route path="/admin/change-requests" element={<AdminChangeRequestsPage />} />
+            <Route path="/admin/reports" element={<ReportsPage />} />
             <Route path="/employees" element={<EmployeesPage />} />
             <Route path="/employees/add" element={<AddEmployeePage />} />
           </Route>
