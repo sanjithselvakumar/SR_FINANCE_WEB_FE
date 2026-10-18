@@ -42,14 +42,21 @@ const SettingsPage = () => {
     e.preventDefault();
     updateSettings({
       companyName: formData.companyName,
+      companyLogo: settings.companyLogo,
       tagline: formData.tagline,
       mobile: formData.mobile,
       email: formData.email,
       address: formData.address,
-      divisions: [
-        { id: "DIV1", name: formData.div1Name },
-        { id: "DIV2", name: formData.div2Name }
-      ],
+      divisions: (settings.divisions || []).length > 2
+        ? [
+            { ...(settings.divisions[0] || {}), id: "DIV1", name: formData.div1Name },
+            { ...(settings.divisions[1] || {}), id: "DIV2", name: formData.div2Name },
+            ...settings.divisions.slice(2)
+          ]
+        : [
+            { ...(settings.divisions?.[0] || {}), id: "DIV1", name: formData.div1Name },
+            { ...(settings.divisions?.[1] || {}), id: "DIV2", name: formData.div2Name }
+          ],
       defaultInterestRate: Number(formData.defaultInterestRate),
       receiptPrefix: formData.receiptPrefix,
       smsAlertsEnabled: formData.smsAlertsEnabled,

@@ -646,8 +646,14 @@ const AddCustomerPage = () => {
                   disabled={!isAdmin && userDivision}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 font-bold text-xs"
                 >
-                  <option value="DIV1">Division 1</option>
-                  <option value="DIV2">Division 2</option>
+                  {(settings.divisions || [
+                    { id: "DIV1", name: "Division 1" },
+                    { id: "DIV2", name: "Division 2" }
+                  ]).map((div) => (
+                    <option key={div.id} value={div.id}>
+                      {div.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 

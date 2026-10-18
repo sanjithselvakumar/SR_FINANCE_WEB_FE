@@ -22,11 +22,29 @@ import {
 
 const FinanceContext = createContext();
 
+const DEFAULT_DIVISIONS = [
+  {
+    id: "DIV1",
+    code: "DIV1",
+    name: "Division 1 - Urban Branch",
+    status: "Active",
+    description: "Urban Branch operations"
+  },
+  {
+    id: "DIV2",
+    code: "DIV2",
+    name: "Division 2 - Metro Branch",
+    status: "Active",
+    description: "Metro Branch operations"
+  }
+];
+
 const DEFAULT_COMPANY_SETTINGS = {
   companyName: "SR FINANCE",
   receiptPrefix: "SRF-REC-",
   currency: "₹",
-  defaultInterestRate: 10
+  defaultInterestRate: 10,
+  divisions: DEFAULT_DIVISIONS
 };
 
 export const FinanceProvider = ({ children }) => {
@@ -36,11 +54,27 @@ export const FinanceProvider = ({ children }) => {
   const [settings, setSettings] = useState(() => {
     const saved = localStorage.getItem("sr_finance_settings");
     if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed.companyName && parsed.companyName.includes("SERVICES")) {
-        parsed.companyName = parsed.companyName.replace(/\s*SERVICES\s*/gi, "").trim();
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.companyName && parsed.companyName.includes("SERVICES")) {
+          parsed.companyName = parsed.companyName.replace(/\s*SERVICES\s*/gi, "").trim();
+        }
+        if (!parsed.divisions || !Array.isArray(parsed.divisions) || parsed.divisions.length === 0) {
+          parsed.divisions = DEFAULT_DIVISIONS;
+        } else {
+          // Normalize existing divisions
+          parsed.divisions = parsed.divisions.map((d, idx) => ({
+            id: d.id || `DIV${idx + 1}`,
+            code: d.code || d.id || `DIV${idx + 1}`,
+            name: d.name || `Division ${idx + 1}`,
+            status: d.status || "Active",
+            description: d.description || ""
+          }));
+        }
+        return parsed;
+      } catch (err) {
+        console.warn("Failed to parse stored settings:", err);
       }
-      return parsed;
     }
     return DEFAULT_COMPANY_SETTINGS;
   });
@@ -413,6 +447,34 @@ export const FinanceProvider = ({ children }) => {
     }
 
     // Local state fallback update
+    const targetCol = collections.find((c) => c.id === id || c.collectionId === id || c.rawId === id);
+    const oldAmount = Number(targetCol?.amount || 0);
+    const newAmount = updatedData.amount !== undefined ? Number(updatedData.amount) : oldAmount;
+    const diff = newAmount - oldAmount;
+
+    if (diff !== 0 && targetCol) {
+      const loanIdentifier = targetCol.loanId || targetCol.loan_id;
+      const loanNum = targetCol.loanNumber || targetCol.loan_number;
+      setLoans((prev) =>
+        prev.map((l) => {
+          if (
+            (loanIdentifier && (l.id === loanIdentifier || l.rawId === loanIdentifier)) ||
+            (loanNum && l.loanNumber === loanNum)
+          ) {
+            const newPaid = Math.max(0, Number(l.paidAmount || 0) + diff);
+            const newRemaining = Math.max(0, Number(l.totalPayable || 0) - newPaid);
+            return {
+              ...l,
+              paidAmount: newPaid,
+              remainingBalance: newRemaining,
+              status: newRemaining === 0 ? "Closed" : "Active"
+            };
+          }
+          return l;
+        })
+      );
+    }
+
     setCollections((prev) =>
       prev.map((c) =>
         c.id === id || c.collectionId === id || c.rawId === id
@@ -523,6 +585,117 @@ export const FinanceProvider = ({ children }) => {
     setSettings((prev) => ({ ...prev, ...newSettings }));
   };
 
+  // --- DIVISION ACTIONS ---
+  const addDivision = (divisionData) => {
+    const currentDivs = settings.divisions || DEFAULT_DIVISIONS;
+    const rawCode = (divisionData.code || "").trim().toUpperCase();
+    const nextNum = currentDivs.length + 1;
+    const code = rawCode || `DIV${nextNum}`;
+    const id = code;
+
+    // Check if code already exists
+    if (currentDivs.some((d) => (d.code || d.id || "").toUpperCase() === code.toUpperCase())) {
+      return { success: false, message: `Division code "${code}" already exists. Please choose a different code.` };
+    }
+
+    if (!divisionData.name || !divisionData.name.trim()) {
+      return { success: false, message: "Division name is required." };
+    }
+
+    const newDivision = {
+      id,
+      code,
+      name: divisionData.name.trim(),
+      description: divisionData.description ? divisionData.description.trim() : "",
+      status: divisionData.status || "Active",
+      createdAt: new Date().toISOString()
+    };
+
+    const updatedDivs = [...currentDivs, newDivision];
+    setSettings((prev) => ({
+      ...prev,
+      divisions: updatedDivs
+    }));
+
+    return { success: true, division: newDivision, message: `Division "${newDivision.name}" created successfully.` };
+  };
+
+  const updateDivision = (divisionId, updatedData) => {
+    const currentDivs = settings.divisions || DEFAULT_DIVISIONS;
+    const exists = currentDivs.some((d) => d.id === divisionId || d.code === divisionId);
+    if (!exists) {
+      return { success: false, message: "Division not found." };
+    }
+
+    if (updatedData.name !== undefined && !updatedData.name.trim()) {
+      return { success: false, message: "Division name cannot be empty." };
+    }
+
+    const updatedDivs = currentDivs.map((d) => {
+      if (d.id === divisionId || d.code === divisionId) {
+        return {
+          ...d,
+          name: updatedData.name !== undefined ? updatedData.name.trim() : d.name,
+          code: updatedData.code !== undefined ? updatedData.code.trim().toUpperCase() : (d.code || d.id),
+          description: updatedData.description !== undefined ? updatedData.description.trim() : (d.description || ""),
+          status: updatedData.status !== undefined ? updatedData.status : (d.status || "Active"),
+          updatedAt: new Date().toISOString()
+        };
+      }
+      return d;
+    });
+
+    setSettings((prev) => ({
+      ...prev,
+      divisions: updatedDivs
+    }));
+
+    return { success: true, message: "Division updated successfully." };
+  };
+
+  const toggleDivisionStatus = (divisionId) => {
+    const currentDivs = settings.divisions || DEFAULT_DIVISIONS;
+    const updatedDivs = currentDivs.map((d) => {
+      if (d.id === divisionId || d.code === divisionId) {
+        const nextStatus = d.status === "Active" ? "Inactive" : "Active";
+        return { ...d, status: nextStatus, updatedAt: new Date().toISOString() };
+      }
+      return d;
+    });
+
+    setSettings((prev) => ({
+      ...prev,
+      divisions: updatedDivs
+    }));
+
+    return { success: true, message: "Division status updated." };
+  };
+
+  const deleteDivision = (divisionId) => {
+    const currentDivs = settings.divisions || DEFAULT_DIVISIONS;
+
+    // Safety check: ensure not deleting if customers or staff are assigned
+    const assignedCusts = customers.filter(
+      (c) => c.division === divisionId || c.assignedDivision === divisionId
+    ).length;
+    const assignedEmps = employees.filter((e) => e.division === divisionId).length;
+
+    if (assignedCusts > 0 || assignedEmps > 0) {
+      return {
+        success: false,
+        message: `Cannot delete division "${divisionId}". It currently has ${assignedCusts} customer(s) and ${assignedEmps} employee(s) assigned.`
+      };
+    }
+
+    const updatedDivs = currentDivs.filter((d) => d.id !== divisionId && d.code !== divisionId);
+    setSettings((prev) => ({
+      ...prev,
+      divisions: updatedDivs
+    }));
+
+    return { success: true, message: "Division removed successfully." };
+  };
+
   // Export Database Backup JSON
   const exportDatabaseBackup = () => {
     const backupObj = {
@@ -549,6 +722,11 @@ export const FinanceProvider = ({ children }) => {
       value={{
         settings,
         updateSettings,
+        divisions: settings.divisions || DEFAULT_DIVISIONS,
+        addDivision,
+        updateDivision,
+        toggleDivisionStatus,
+        deleteDivision,
         isLoading,
         refreshAllData,
         employees,

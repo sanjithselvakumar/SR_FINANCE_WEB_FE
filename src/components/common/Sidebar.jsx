@@ -11,7 +11,9 @@ import {
   LogOut,
   FileEdit,
   BarChart3,
+  Building2,
   PlusCircle,
+  User,
   Calendar,
   CalendarDays,
   ChevronDown,
@@ -50,6 +52,10 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
     }
   }, [isEmployeeActive]);
 
+  const isDivisionActive =
+    location.pathname.startsWith("/divisions") ||
+    location.pathname.startsWith("/admin/divisions");
+
   const isCollectionActive =
     location.pathname.startsWith("/collections") ||
     location.pathname.startsWith("/admin/collections");
@@ -77,9 +83,19 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
       {/* Brand Header: Exactly as in reference image */}
       <div className="p-4 flex items-center justify-between border-b border-gray-100 bg-white">
         <div className="flex items-center gap-3 overflow-hidden">
-          <div className="w-11 h-11 rounded-2xl bg-[#2563EB] flex items-center justify-center text-white font-black text-base shadow-sm shrink-0">
-            SF
-          </div>
+          {settings?.companyLogo ? (
+            <div className="w-11 h-11 rounded-2xl border border-gray-200/80 bg-white p-1 flex items-center justify-center shadow-xs shrink-0 overflow-hidden">
+              <img
+                src={settings.companyLogo}
+                alt="Company Logo"
+                className="w-full h-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="w-11 h-11 rounded-2xl bg-[#2563EB] flex items-center justify-center text-white font-black text-base shadow-sm shrink-0">
+              SF
+            </div>
+          )}
           {!isCollapsed && (
             <div className="flex flex-col truncate">
               <span className="font-extrabold text-gray-900 tracking-tight text-sm truncate">
@@ -492,6 +508,24 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
               </div>
             )}
 
+            {/* Division */}
+            <NavLink
+              to="/admin/divisions"
+              className={({ isActive }) =>
+                `flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-sm transition-all duration-150 ${
+                  isActive ||
+                  location.pathname === "/divisions" ||
+                  location.pathname.startsWith("/admin/divisions")
+                    ? "border border-[#2563EB] bg-[#F0F6FF] text-[#1D4ED8] font-semibold shadow-xs"
+                    : "border border-transparent text-[#1F2937] hover:text-[#111827] hover:bg-gray-50/90 font-medium"
+                }`
+              }
+              title={isCollapsed ? "Division" : undefined}
+            >
+              <Building2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              {!isCollapsed && <span>Division</span>}
+            </NavLink>
+
             {/* Change Requests */}
             <NavLink
               to="/change-requests"
@@ -522,6 +556,22 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
             >
               <BarChart3 className="w-5 h-5 text-indigo-500 shrink-0" />
               {!isCollapsed && <span>Reports</span>}
+            </NavLink>
+
+            {/* Profile */}
+            <NavLink
+              to="/profile"
+              className={({ isActive }) =>
+                `flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-sm transition-all duration-150 ${
+                  isActive || location.pathname === "/profile" || location.pathname.startsWith("/admin/profile")
+                    ? "border border-[#2563EB] bg-[#F0F6FF] text-[#1D4ED8] font-semibold shadow-xs"
+                    : "border border-transparent text-[#1F2937] hover:text-[#111827] hover:bg-gray-50/90 font-medium"
+                }`
+              }
+              title={isCollapsed ? "Profile" : undefined}
+            >
+              <User className="w-5 h-5 text-blue-600 shrink-0" />
+              {!isCollapsed && <span>Profile</span>}
             </NavLink>
           </>
         ) : (
@@ -589,22 +639,6 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
             >
               <FileEdit className="w-5 h-5 text-amber-500 shrink-0" />
               {!isCollapsed && <span>Change Requests</span>}
-            </NavLink>
-
-            {/* Reports */}
-            <NavLink
-              to="/reports"
-              className={({ isActive }) =>
-                `flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-sm transition-all duration-150 ${
-                  isActive || location.pathname.startsWith("/reports")
-                    ? "border border-[#2563EB] bg-[#F0F6FF] text-[#1D4ED8] font-semibold shadow-xs"
-                    : "border border-transparent text-[#1F2937] hover:text-[#111827] hover:bg-gray-50/90 font-medium"
-                }`
-              }
-              title={isCollapsed ? "Reports" : undefined}
-            >
-              <BarChart3 className="w-5 h-5 text-indigo-500 shrink-0" />
-              {!isCollapsed && <span>Reports</span>}
             </NavLink>
           </>
         )}

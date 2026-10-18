@@ -5,14 +5,26 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(() => {
+    let user = null;
     const adminSaved = sessionStorage.getItem("sr_finance_admin_user");
-    if (adminSaved) return JSON.parse(adminSaved);
-
-    const empSaved = sessionStorage.getItem("sr_finance_employee_user");
-    if (empSaved) return JSON.parse(empSaved);
-
-    const genericSaved = sessionStorage.getItem("sr_finance_user");
-    return genericSaved ? JSON.parse(genericSaved) : null;
+    if (adminSaved) {
+      user = JSON.parse(adminSaved);
+    } else {
+      const empSaved = sessionStorage.getItem("sr_finance_employee_user");
+      if (empSaved) {
+        user = JSON.parse(empSaved);
+      } else {
+        const genericSaved = sessionStorage.getItem("sr_finance_user");
+        if (genericSaved) user = JSON.parse(genericSaved);
+      }
+    }
+    if (user) {
+      const customAvatar = localStorage.getItem("sr_finance_user_avatar");
+      if (customAvatar) {
+        user.avatar = customAvatar;
+      }
+    }
+    return user;
   });
 
   const [activeDivisionFilter, setActiveDivisionFilter] = useState(() => {
@@ -94,6 +106,20 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateCurrentUser = (fieldsToUpdate) => {
+    setCurrentUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...fieldsToUpdate };
+      if (fieldsToUpdate.avatar) {
+        localStorage.setItem("sr_finance_user_avatar", fieldsToUpdate.avatar);
+      } else if (fieldsToUpdate.avatar === null || fieldsToUpdate.avatar === "") {
+        localStorage.removeItem("sr_finance_user_avatar");
+        updated.avatar = null;
+      }
+      return updated;
+    });
+  };
+
   const isAdmin = currentUser?.role === "ADMIN";
   const isEmployee = currentUser?.role === "EMPLOYEE";
   const userDivision = currentUser?.division || "ALL";
@@ -102,6 +128,7 @@ export const AuthProvider = ({ children }) => {
     <AuthContext.Provider
       value={{
         currentUser,
+        updateCurrentUser,
         login,
         logout,
         isAdmin,

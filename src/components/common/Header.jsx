@@ -15,7 +15,6 @@ import {
 const Header = ({ isCollapsed, setIsCollapsed }) => {
   const { currentUser, isAdmin, logout } = useAuth();
   const { settings, changeRequests } = useFinance();
-  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -41,9 +40,9 @@ const Header = ({ isCollapsed, setIsCollapsed }) => {
         {/* Mobile Brand Logo */}
         <div className="flex md:hidden items-center gap-2">
           <img
-            src={logoImg}
+            src={settings?.companyLogo || logoImg}
             alt="SR FINANCE Logo"
-            className="w-8 h-8 rounded-lg object-cover ring-2 ring-blue-600/20"
+            className="w-8 h-8 rounded-lg object-contain bg-white ring-2 ring-blue-600/20"
           />
           <span className="font-extrabold text-gray-900 tracking-wide text-xs">
             {(settings.companyName || "SR FINANCE").replace(/\s*SERVICES\s*/gi, "").trim()}
@@ -51,12 +50,8 @@ const Header = ({ isCollapsed, setIsCollapsed }) => {
         </div>
       </div>
 
-      {/* Right Section: Company Name, Notifications, User Profile */}
+      {/* Right Section: Notifications, User Profile */}
       <div className="flex items-center gap-3">
-        {/* Company Title on Desktop */}
-        <div className="hidden lg:flex items-center gap-2 text-xs font-extrabold text-gray-900 uppercase tracking-wider border-r border-gray-200 pr-4">
-          <span>{(settings.companyName || "SR FINANCE").replace(/\s*SERVICES\s*/gi, "").trim()}</span>
-        </div>
 
         {/* Notifications Icon with Badge */}
         <div className="relative">
@@ -117,75 +112,47 @@ const Header = ({ isCollapsed, setIsCollapsed }) => {
           )}
         </div>
 
-        {/* User Badge & Dropdown */}
-        <div className="relative">
-          <button
-            onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-            className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-gray-100 transition-all border border-gray-200"
-          >
-            <img
-              src={
-                currentUser?.avatar ||
-                "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150"
-              }
-              alt={currentUser?.name}
-              className="w-8 h-8 rounded-full object-cover ring-2 ring-blue-600"
-            />
-            <div className="text-left hidden md:block">
-              <div className="text-xs font-extrabold text-gray-900 leading-tight">
-                {currentUser?.name || "User"}
-              </div>
-              <div className="text-[10px] text-gray-600 flex items-center gap-1 font-bold">
-                {isAdmin ? (
-                  <span className="text-blue-700 flex items-center gap-0.5">
-                    <ShieldCheck className="w-3 h-3 text-blue-600" /> Admin
-                  </span>
-                ) : (
-                  <span className="text-blue-700 flex items-center gap-0.5">
-                    <Briefcase className="w-3 h-3 text-blue-600" /> Employee
-                  </span>
-                )}
-              </div>
+        {/* User Profile Badge (Click to navigate directly to Profile) */}
+        <button
+          onClick={() => navigate("/profile")}
+          className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-gray-100 hover:border-blue-200 transition-all border border-gray-200 cursor-pointer active:scale-95"
+          title="Go to Profile"
+        >
+          <img
+            src={
+              currentUser?.avatar ||
+              localStorage.getItem("sr_finance_user_avatar") ||
+              "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150"
+            }
+            alt={currentUser?.name}
+            className="w-8 h-8 rounded-full object-cover ring-2 ring-blue-600 bg-white shrink-0"
+          />
+          <div className="text-left hidden md:block">
+            <div className="text-xs font-extrabold text-gray-900 leading-tight">
+              {currentUser?.name || "User"}
             </div>
-          </button>
-
-          {/* Profile Dropdown */}
-          {profileDropdownOpen && (
-            <div
-              className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-gray-200 py-2 z-50 animate-in fade-in slide-in-from-top-2"
-              onMouseLeave={() => setProfileDropdownOpen(false)}
-            >
-              <div className="px-4 py-3 border-b border-gray-100">
-                <p className="text-xs font-extrabold text-gray-900">{currentUser?.name}</p>
-                <p className="text-[11px] text-gray-600 truncate">{currentUser?.email}</p>
-                <div className="mt-2 inline-block px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-blue-50 text-blue-700 border border-blue-200">
-                  Assigned: {getDivisionLabel(currentUser?.division)}
-                </div>
-              </div>
-
-              {!isAdmin && (
-                <button
-                  onClick={() => {
-                    setProfileDropdownOpen(false);
-                    navigate("/profile");
-                  }}
-                  className="w-full px-4 py-2 text-left text-xs font-bold text-gray-800 hover:bg-gray-100 flex items-center gap-2"
-                >
-                  <User className="w-4 h-4 text-blue-600" />
-                  <span>My Profile</span>
-                </button>
+            <div className="text-[10px] text-gray-600 flex items-center gap-1 font-bold">
+              {isAdmin ? (
+                <span className="text-blue-700 flex items-center gap-0.5">
+                  <ShieldCheck className="w-3 h-3 text-blue-600" /> Admin
+                </span>
+              ) : (
+                <span className="text-blue-700 flex items-center gap-0.5">
+                  <Briefcase className="w-3 h-3 text-blue-600" /> Employee
+                </span>
               )}
-
-              <button
-                onClick={handleLogout}
-                className="w-full px-4 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-gray-100 mt-1"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Logout</span>
-              </button>
             </div>
-          )}
-        </div>
+          </div>
+        </button>
+
+        {/* Quick Logout Button */}
+        <button
+          onClick={handleLogout}
+          className="p-2 rounded-xl text-gray-500 hover:text-rose-600 hover:bg-rose-50 border border-gray-200 transition-all cursor-pointer"
+          title="Logout"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
       </div>
     </header>
   );

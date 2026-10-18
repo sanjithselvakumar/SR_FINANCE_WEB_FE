@@ -49,19 +49,18 @@ const EmployeeDashboard = () => {
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [selectedLoanId, setSelectedLoanId] = useState("");
   const [customerSearchQuery, setCustomerSearchQuery] = useState("");
-  const [collectAmount, setCollectAmount] = useState("");
+  const [collectAmount, setCollectAmount] = useState("0");
   const [collectionDate, setCollectionDate] = useState(new Date().toISOString().split("T")[0]);
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [remarks, setRemarks] = useState("Daily Collection");
 
-  // Filter assigned customers based on search query
+  // Filter assigned customers based on search query (Customer name and Customer ID only)
   const searchedCustomers = assignedCustomers.filter((cust) => {
     if (!customerSearchQuery.trim()) return true;
     const q = customerSearchQuery.toLowerCase();
     const matchName = cust.name?.toLowerCase().includes(q);
     const matchId = (cust.id || cust.customerId || "").toLowerCase().includes(q);
-    const matchMobile = (cust.mobile || cust.phone || "").includes(q);
-    return matchName || matchId || matchMobile;
+    return matchName || matchId;
   });
 
   const selectedCustomer = customers.find((c) => c.id === selectedCustomerId || c.customerId === selectedCustomerId || String(c.rawId) === String(selectedCustomerId));
@@ -95,7 +94,7 @@ const EmployeeDashboard = () => {
     setSelectedCustomerId("");
     setSelectedLoanId("");
     setCustomerSearchQuery("");
-    setCollectAmount("");
+    setCollectAmount("0");
     setCollectionDate(new Date().toISOString().split("T")[0]);
     setPaymentMethod("Cash");
     setRemarks("Daily Collection");
@@ -261,7 +260,7 @@ const EmployeeDashboard = () => {
                     type="text"
                     value={customerSearchQuery}
                     onChange={(e) => setCustomerSearchQuery(e.target.value)}
-                    placeholder="Search by name, ID, or phone..."
+                    placeholder="Search by customer name or ID..."
                     className="w-full pl-9 pr-4 py-2 rounded-xl bg-gray-50 border border-gray-300 text-xs font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500"
                   />
                   <Search className="w-4 h-4 text-blue-600 absolute left-3 top-2.5" />
@@ -270,7 +269,10 @@ const EmployeeDashboard = () => {
                 {/* 2. Dropdown Select Menu */}
                 <select
                   value={selectedCustomerId}
-                  onChange={(e) => setSelectedCustomerId(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedCustomerId(e.target.value);
+                    setCollectAmount("0");
+                  }}
                   required
                   className="w-full max-w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer text-xs truncate"
                 >
@@ -342,12 +344,7 @@ const EmployeeDashboard = () => {
                         value={activeLoan ? (activeLoan.rawId || activeLoan.id) : ""}
                         onChange={(e) => {
                           setSelectedLoanId(e.target.value);
-                          const chosen = customerActiveLoans.find(
-                            (l) => String(l.rawId || l.id) === e.target.value || l.loanNumber === e.target.value
-                          );
-                          if (chosen && chosen.installmentAmount > 0) {
-                            setCollectAmount(String(chosen.installmentAmount));
-                          }
+                          setCollectAmount("0");
                         }}
                         className="w-full px-3 py-2 rounded-xl bg-white border border-blue-300 font-extrabold text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                       >
@@ -410,7 +407,10 @@ const EmployeeDashboard = () => {
                     min="1"
                     value={collectAmount}
                     onChange={(e) => setCollectAmount(e.target.value)}
-                    placeholder="Enter amount (e.g. 500)"
+                    onFocus={(e) => {
+                      if (e.target.value === "0") setCollectAmount("");
+                    }}
+                    placeholder="0"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-300 font-extrabold text-sm text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>

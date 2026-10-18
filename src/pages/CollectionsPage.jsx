@@ -376,15 +376,15 @@ const CollectionsPage = () => {
                       </div>
                     </td>
                     <td className="p-3.5 text-center">
-                      {isAdmin ? (
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            onClick={() => handleOpenEdit(col)}
-                            className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all cursor-pointer"
-                            title="Edit Collection"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          onClick={() => handleOpenEdit(col)}
+                          className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all cursor-pointer"
+                          title="Edit Collection"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        {isAdmin && (
                           <button
                             onClick={async () => {
                               if (confirm("Delete this collection record?")) {
@@ -396,10 +396,8 @@ const CollectionsPage = () => {
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-gray-400 font-medium">Log Saved</span>
-                      )}
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -438,15 +436,15 @@ const CollectionsPage = () => {
                       Collected by {col.employeeName} ({col.employeeId || "EMP001"})
                     </span>
                   </div>
-                  {isAdmin && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() => handleOpenEdit(col)}
-                        className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all cursor-pointer"
-                        title="Edit Collection"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleOpenEdit(col)}
+                      className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all cursor-pointer"
+                      title="Edit Collection"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    {isAdmin && (
                       <button
                         onClick={async () => {
                           if (confirm("Delete this collection record?")) {
@@ -458,8 +456,8 @@ const CollectionsPage = () => {
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               </div>
             ))

@@ -29,7 +29,7 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
     return null;
   });
 
-  const [amount, setAmount] = useState(selectedLoan?.installmentAmount || "");
+  const [amount, setAmount] = useState("0");
   const [collectionDate, setCollectionDate] = useState(new Date().toISOString().split("T")[0]);
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [remarks, setRemarks] = useState("");
@@ -45,9 +45,8 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
   const searchedCustomers = customerSearchQuery && !selectedLoan
     ? filteredCustomers.filter(
         (c) =>
-          c.name.toLowerCase().includes(customerSearchQuery.toLowerCase()) ||
-          c.id.toLowerCase().includes(customerSearchQuery.toLowerCase()) ||
-          c.mobile.includes(customerSearchQuery)
+          c.name?.toLowerCase().includes(customerSearchQuery.toLowerCase()) ||
+          (c.id || c.customerId || "").toLowerCase().includes(customerSearchQuery.toLowerCase())
       )
     : [];
 
@@ -81,7 +80,7 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
 
     if (foundLoan) {
       setSelectedLoan(foundLoan);
-      setAmount(foundLoan.installmentAmount > 0 ? foundLoan.installmentAmount : (foundLoan.remainingBalance || ""));
+      setAmount("0");
       setCustomerSearchQuery(`${cust.name} (${cust.id})`);
     } else {
       setSelectedLoan(null);
@@ -91,8 +90,8 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!selectedLoan || !amount) {
-      alert("Please select a customer with an active loan and enter a valid collection amount.");
+    if (!selectedLoan || !amount || Number(amount) <= 0) {
+      alert("Please select a customer with an active loan and enter a valid collection amount greater than 0.");
       return;
     }
 
@@ -114,7 +113,7 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
     if (!preselectedCustomer) {
       setSelectedLoan(null);
       setCustomerSearchQuery("");
-      setAmount("");
+      setAmount("0");
       setRemarks("");
       setProofUrl("");
     }
@@ -147,7 +146,7 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
                 setCustomerSearchQuery(e.target.value);
                 setSelectedLoan(null);
               }}
-              placeholder="Type customer name, ID, or phone..."
+              placeholder="Type customer name or ID..."
               className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-gray-300 text-xs font-extrabold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <Search className="w-4 h-4 text-blue-600 absolute left-3 top-3" />
@@ -210,7 +209,7 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
                 );
                 if (chosen) {
                   setSelectedLoan(chosen);
-                  setAmount(chosen.installmentAmount > 0 ? chosen.installmentAmount : (chosen.remainingBalance || ""));
+                  setAmount("0");
                 }
               }}
               className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-blue-300 font-extrabold text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
@@ -269,8 +268,12 @@ const CollectionForm = ({ onCollectionSaved, preselectedCustomer = null }) => {
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
+              onFocus={(e) => {
+                if (e.target.value === "0") setAmount("");
+              }}
               required
-              placeholder="500"
+              min="1"
+              placeholder="0"
               className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-gray-300 font-extrabold text-base text-blue-800 focus:outline-none"
             />
           </div>

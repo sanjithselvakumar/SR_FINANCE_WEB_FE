@@ -257,6 +257,20 @@ export const logoutApi = async () => {
 };
 
 
+// -------------------------
+// CHANGE PASSWORD
+// -------------------------
+
+export const changePasswordApi = async (payload) => {
+  const res = await api.post(
+    postEndpoint("change-password"),
+    payload
+  );
+
+  return res.data;
+};
+
+
 // =========================================================
 // 8. PROFILE API
 // =========================================================

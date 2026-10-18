@@ -1,7 +1,8 @@
-import { Trash2, User } from "lucide-react";
+import React from "react";
+import { Trash2, User, Pencil } from "lucide-react";
 import { formatCurrency, formatDate } from "../../utils/formatters";
 
-const CollectionCard = ({ collection, onDelete, isAdmin = false }) => {
+const CollectionCard = ({ collection, onEdit, onDelete, isAdmin = false }) => {
   return (
     <div className="p-4 rounded-2xl bg-white border border-gray-200 shadow-xs space-y-3">
       <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-2">
@@ -40,15 +41,30 @@ const CollectionCard = ({ collection, onDelete, isAdmin = false }) => {
           <User className="w-3 h-3 text-blue-600" /> {collection.employeeName}
         </span>
 
-        {isAdmin && onDelete && (
-          <button
-            onClick={() => onDelete(collection.id)}
-            className="p-1 rounded-lg text-rose-700 bg-rose-50 hover:bg-rose-100 transition-all cursor-pointer"
-            title="Delete Collection"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        )}
+        <div className="flex items-center gap-1.5">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(collection)}
+              className="px-2.5 py-1 rounded-xl text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-all cursor-pointer flex items-center gap-1 text-[11px] font-extrabold active:scale-95"
+              title="Edit Collection Amount"
+            >
+              <Pencil className="w-3.5 h-3.5 text-blue-600" />
+              <span>Edit</span>
+            </button>
+          )}
+
+          {isAdmin && onDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(collection.id)}
+              className="p-1 rounded-lg text-rose-700 bg-rose-50 hover:bg-rose-100 transition-all cursor-pointer"
+              title="Delete Collection"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

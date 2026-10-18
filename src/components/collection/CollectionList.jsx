@@ -3,7 +3,7 @@ import CollectionCard from "./CollectionCard";
 import EmptyState from "../common/EmptyState";
 import { DollarSign } from "lucide-react";
 
-const CollectionList = ({ collections, onDelete, isAdmin = false }) => {
+const CollectionList = ({ collections, onEdit, onDelete, isAdmin = false }) => {
   if (!collections || collections.length === 0) {
     return (
       <EmptyState
@@ -20,6 +20,7 @@ const CollectionList = ({ collections, onDelete, isAdmin = false }) => {
         <CollectionCard
           key={col.id}
           collection={col}
+          onEdit={onEdit}
           onDelete={onDelete}
           isAdmin={isAdmin}
         />
