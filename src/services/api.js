@@ -80,10 +80,33 @@ const postEndpoint = (name) => {
 
 api.interceptors.request.use(
   (config) => {
-    const sessionId =
-      sessionStorage.getItem("sr_finance_admin_session_id") ||
-      sessionStorage.getItem("sr_finance_employee_session_id") ||
-      sessionStorage.getItem("sr_finance_session_id");
+    // 1. Try unified session ID first
+    let sessionId = sessionStorage.getItem("sr_finance_session_id");
+
+    // 2. If not present, strictly align with the current user's role
+    if (!sessionId) {
+      const userJson =
+        sessionStorage.getItem("sr_finance_user") ||
+        sessionStorage.getItem("sr_finance_admin_user") ||
+        sessionStorage.getItem("sr_finance_employee_user");
+
+      let currentRole = null;
+      if (userJson) {
+        try {
+          currentRole = JSON.parse(userJson)?.role?.toUpperCase();
+        } catch (e) {}
+      }
+
+      if (currentRole === "ADMIN") {
+        sessionId = sessionStorage.getItem("sr_finance_admin_session_id");
+      } else if (currentRole === "EMPLOYEE") {
+        sessionId = sessionStorage.getItem("sr_finance_employee_session_id");
+      } else {
+        sessionId =
+          sessionStorage.getItem("sr_finance_admin_session_id") ||
+          sessionStorage.getItem("sr_finance_employee_session_id");
+      }
+    }
 
     if (sessionId) {
       config.headers["X-Session-ID"] = sessionId;
@@ -152,6 +175,7 @@ api.interceptors.response.use(
 
   (error) => {
     const status = error.response?.status;
+    const config = error.config;
 
     if (status === 401) {
       sessionStorage.removeItem("sr_finance_session_id");
@@ -163,7 +187,11 @@ api.interceptors.response.use(
       showGlobalError("Your session has expired. Please login again.");
       window.location.href = "/login";
     } else if (status === 403) {
-      showGlobalError("Permission Denied: You do not have authorization for this action.");
+      // Do not popup toast for silent background employees check or during role transition
+      const isEmployeesGet = (config?.url || "").includes("employees") && (config?.method || "").toLowerCase() === "get";
+      if (!isEmployeesGet) {
+        showGlobalError(error.response?.data?.message || "Permission Denied: You do not have authorization for this action.");
+      }
     } else if (status === 404) {
       showGlobalError("Resource not found. The requested data does not exist.");
     } else if (status === 409) {
@@ -215,16 +243,21 @@ export const loginApi = async (
     res.data?.data?.sessionId
   ) {
     const sessId = res.data.data.sessionId;
-    const role = (res.data.data.user?.role || "").toUpperCase();
+    const user = res.data.data.user;
+    const role = (user?.role || "").toUpperCase();
 
+    // Store unified session and user atomically
     sessionStorage.setItem("sr_finance_session_id", sessId);
+    sessionStorage.setItem("sr_finance_user", JSON.stringify(user));
 
     if (role === "ADMIN") {
       sessionStorage.setItem("sr_finance_admin_session_id", sessId);
+      sessionStorage.setItem("sr_finance_admin_user", JSON.stringify(user));
       sessionStorage.removeItem("sr_finance_employee_session_id");
       sessionStorage.removeItem("sr_finance_employee_user");
     } else if (role === "EMPLOYEE") {
       sessionStorage.setItem("sr_finance_employee_session_id", sessId);
+      sessionStorage.setItem("sr_finance_employee_user", JSON.stringify(user));
       sessionStorage.removeItem("sr_finance_admin_session_id");
       sessionStorage.removeItem("sr_finance_admin_user");
     }
@@ -347,7 +380,7 @@ export const updateCustomerApi = async (
 
 
 // -------------------------
-// DELETE / DEACTIVATE CUSTOMER
+// DELETE CUSTOMER
 // -------------------------
 
 export const deleteCustomerApi = async (
@@ -358,7 +391,7 @@ export const deleteCustomerApi = async (
   const res = await api.post(
     postEndpoint("customers"),
     {
-      action: "deactivate",
+      action: "delete",
       id,
       customerId
     }

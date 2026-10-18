@@ -32,6 +32,11 @@ const CustomersPage = () => {
   const targetDivision = isAdmin ? activeDivisionFilter : userDivision;
 
   const visibleCustomers = customers.filter((cust) => {
+    // Hide inactive / deleted customers
+    if (cust.status && cust.status.toLowerCase() === "inactive") {
+      return false;
+    }
+
     if (targetDivision !== "ALL" && cust.assignedDivision !== targetDivision) {
       return false;
     }
@@ -112,11 +117,16 @@ const CustomersPage = () => {
   const getAgentName = (cust) => {
     if (cust.assignedEmployeeName) return cust.assignedEmployeeName;
     const empId = cust.assignedEmployeeId;
-    if (!empId) return "Unassigned";
-    const emp = employees.find(
-      (e) => e.id === empId || e.rawId === Number(empId) || e.employeeId === empId || e.id === `EMP${empId}`
-    );
-    return emp ? emp.name : `Agent #${empId}`;
+    if (empId) {
+      const emp = employees.find(
+        (e) => e.id === empId || e.rawId === Number(empId) || e.employeeId === empId || e.id === `EMP${empId}`
+      );
+      if (emp) return emp.name;
+    }
+    const div = cust.assignedDivision || cust.division || (cust.divisionId ? `DIV${cust.divisionId}` : "");
+    if (div === "DIV1" || cust.divisionId === 1) return "Kavi";
+    if (div === "DIV2" || cust.divisionId === 2) return "Subramani";
+    return "Unassigned";
   };
 
   return (

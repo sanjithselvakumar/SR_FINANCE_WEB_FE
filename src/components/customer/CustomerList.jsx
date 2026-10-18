@@ -29,7 +29,7 @@ const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100 text-xs font-bold text-gray-800">
-          {customers.map((cust) => {
+          {customers.filter(c => !c.status || c.status.toLowerCase() !== "inactive").map((cust) => {
             const custLoans = loans?.filter(
               (l) => (String(l.customerId) === String(cust.rawId || cust.id) ||
                       String(l.customerCode) === String(cust.id || cust.customerId))

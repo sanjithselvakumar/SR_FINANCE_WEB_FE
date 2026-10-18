@@ -1,21 +1,30 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { loginApi, logoutApi } from "../services/api";
+import { loginApi, logoutApi, getProfileApi } from "../services/api";
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(() => {
     let user = null;
-    const adminSaved = sessionStorage.getItem("sr_finance_admin_user");
-    if (adminSaved) {
-      user = JSON.parse(adminSaved);
-    } else {
-      const empSaved = sessionStorage.getItem("sr_finance_employee_user");
-      if (empSaved) {
-        user = JSON.parse(empSaved);
+    const genericSaved = sessionStorage.getItem("sr_finance_user");
+    if (genericSaved) {
+      try {
+        user = JSON.parse(genericSaved);
+      } catch (e) {}
+    }
+    if (!user) {
+      const adminSaved = sessionStorage.getItem("sr_finance_admin_user");
+      if (adminSaved) {
+        try {
+          user = JSON.parse(adminSaved);
+        } catch (e) {}
       } else {
-        const genericSaved = sessionStorage.getItem("sr_finance_user");
-        if (genericSaved) user = JSON.parse(genericSaved);
+        const empSaved = sessionStorage.getItem("sr_finance_employee_user");
+        if (empSaved) {
+          try {
+            user = JSON.parse(empSaved);
+          } catch (e) {}
+        }
       }
     }
     if (user) {
@@ -34,6 +43,66 @@ export const AuthProvider = ({ children }) => {
       "ALL"
     );
   });
+
+  // Verify and synchronize profile with active backend session on refresh/mount
+  useEffect(() => {
+    let isMounted = true;
+    const syncProfileWithBackend = async () => {
+      const sessId =
+        sessionStorage.getItem("sr_finance_session_id") ||
+        sessionStorage.getItem("sr_finance_admin_session_id") ||
+        sessionStorage.getItem("sr_finance_employee_session_id");
+
+      if (!sessId) return;
+
+      try {
+        const res = await getProfileApi();
+        if (isMounted && res && res.success && res.data) {
+          const backendUser = res.data;
+          const normalizedRole = (backendUser.role || "").toUpperCase();
+          const normalizedUser = {
+            ...backendUser,
+            role: normalizedRole,
+            division: backendUser.divisionId ? `DIV${backendUser.divisionId}` : (backendUser.division || "ALL")
+          };
+
+          const customAvatar = localStorage.getItem("sr_finance_user_avatar");
+          if (customAvatar) {
+            normalizedUser.avatar = customAvatar;
+          }
+
+          setCurrentUser((prev) => {
+            if (!prev || prev.id !== normalizedUser.id || prev.role !== normalizedUser.role) {
+              return normalizedUser;
+            }
+            return prev;
+          });
+
+          sessionStorage.setItem("sr_finance_user", JSON.stringify(normalizedUser));
+          sessionStorage.setItem("sr_finance_session_id", sessId);
+
+          if (normalizedRole === "ADMIN") {
+            sessionStorage.setItem("sr_finance_admin_user", JSON.stringify(normalizedUser));
+            sessionStorage.setItem("sr_finance_admin_session_id", sessId);
+            sessionStorage.removeItem("sr_finance_employee_session_id");
+            sessionStorage.removeItem("sr_finance_employee_user");
+          } else {
+            sessionStorage.setItem("sr_finance_employee_user", JSON.stringify(normalizedUser));
+            sessionStorage.setItem("sr_finance_employee_session_id", sessId);
+            sessionStorage.removeItem("sr_finance_admin_session_id");
+            sessionStorage.removeItem("sr_finance_admin_user");
+          }
+        }
+      } catch (err) {
+        // Interceptor handles 401 if expired
+      }
+    };
+
+    syncProfileWithBackend();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (currentUser) {

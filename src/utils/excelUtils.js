@@ -36,7 +36,13 @@ export const exportCustomersToExcel = (customers, employees = []) => {
       const emp = employees.find(
         (e) => e.id === c.assignedEmployeeId || e.rawId === Number(c.assignedEmployeeId) || e.employeeId === c.assignedEmployeeId
       );
-      agentName = emp ? emp.name : `Agent #${c.assignedEmployeeId}`;
+      if (emp) agentName = emp.name;
+    }
+    if (!agentName) {
+      const div = c.assignedDivision || c.division || (c.divisionId ? `DIV${c.divisionId}` : "");
+      if (div === "DIV1" || c.divisionId === 1) agentName = "Kavi";
+      else if (div === "DIV2" || c.divisionId === 2) agentName = "Subramani";
+      else agentName = "Unassigned";
     }
 
     return {
@@ -44,7 +50,7 @@ export const exportCustomersToExcel = (customers, employees = []) => {
       "Full Name": c.name || "",
       "Phone Number": c.phone || c.mobile || "",
       "Division": c.assignedDivision || c.division || "DIV1",
-      "Assigned Agent": agentName || "Unassigned",
+      "Assigned Agent": agentName,
       "Address / Area": c.address || "",
       "Occupation": c.occupation || "",
       "Status": c.status || "Active"

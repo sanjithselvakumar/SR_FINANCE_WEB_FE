@@ -380,7 +380,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
             )}
 
             {/* Employees Dropdown Menu (Add Employee & View Employees) */}
-            {!isCollapsed ? (
+            {isAdmin && (!isCollapsed ? (
               <div className="space-y-1">
                 <button
                   type="button"
@@ -506,25 +506,27 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
                   </div>
                 )}
               </div>
-            )}
+            ))}
 
-            {/* Division */}
-            <NavLink
-              to="/admin/divisions"
-              className={({ isActive }) =>
-                `flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-sm transition-all duration-150 ${
-                  isActive ||
-                  location.pathname === "/divisions" ||
-                  location.pathname.startsWith("/admin/divisions")
-                    ? "border border-[#2563EB] bg-[#F0F6FF] text-[#1D4ED8] font-semibold shadow-xs"
-                    : "border border-transparent text-[#1F2937] hover:text-[#111827] hover:bg-gray-50/90 font-medium"
-                }`
-              }
-              title={isCollapsed ? "Division" : undefined}
-            >
-              <Building2 className="w-5 h-5 text-emerald-600 shrink-0" />
-              {!isCollapsed && <span>Division</span>}
-            </NavLink>
+            {/* Division (Admin Only) */}
+            {isAdmin && (
+              <NavLink
+                to="/admin/divisions"
+                className={({ isActive }) =>
+                  `flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-sm transition-all duration-150 ${
+                    isActive ||
+                    location.pathname === "/divisions" ||
+                    location.pathname.startsWith("/admin/divisions")
+                      ? "border border-[#2563EB] bg-[#F0F6FF] text-[#1D4ED8] font-semibold shadow-xs"
+                      : "border border-transparent text-[#1F2937] hover:text-[#111827] hover:bg-gray-50/90 font-medium"
+                  }`
+                }
+                title={isCollapsed ? "Division" : undefined}
+              >
+                <Building2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                {!isCollapsed && <span>Division</span>}
+              </NavLink>
+            )}
 
             {/* Change Requests */}
             <NavLink
@@ -542,21 +544,23 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
               {!isCollapsed && <span>Change Requests</span>}
             </NavLink>
 
-            {/* Reports */}
-            <NavLink
-              to="/reports"
-              className={({ isActive }) =>
-                `flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-sm transition-all duration-150 ${
-                  isActive || location.pathname.startsWith("/reports") || location.pathname.startsWith("/admin/reports")
-                    ? "border border-[#2563EB] bg-[#F0F6FF] text-[#1D4ED8] font-semibold shadow-xs"
-                    : "border border-transparent text-[#1F2937] hover:text-[#111827] hover:bg-gray-50/90 font-medium"
-                }`
-              }
-              title={isCollapsed ? "Reports" : undefined}
-            >
-              <BarChart3 className="w-5 h-5 text-indigo-500 shrink-0" />
-              {!isCollapsed && <span>Reports</span>}
-            </NavLink>
+            {/* Reports (Admin Only) */}
+            {isAdmin && (
+              <NavLink
+                to="/reports"
+                className={({ isActive }) =>
+                  `flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-sm transition-all duration-150 ${
+                    isActive || location.pathname.startsWith("/reports") || location.pathname.startsWith("/admin/reports")
+                      ? "border border-[#2563EB] bg-[#F0F6FF] text-[#1D4ED8] font-semibold shadow-xs"
+                      : "border border-transparent text-[#1F2937] hover:text-[#111827] hover:bg-gray-50/90 font-medium"
+                  }`
+                }
+                title={isCollapsed ? "Reports" : undefined}
+              >
+                <BarChart3 className="w-5 h-5 text-indigo-500 shrink-0" />
+                {!isCollapsed && <span>Reports</span>}
+              </NavLink>
+            )}
 
             {/* Profile */}
             <NavLink

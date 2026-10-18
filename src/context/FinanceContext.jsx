@@ -97,11 +97,13 @@ export const FinanceProvider = ({ children }) => {
   const refreshAllData = async () => {
     setIsLoading(true);
     try {
-      const isAdminUser = currentUser?.role === "ADMIN";
+      const isAdminUser = currentUser?.role?.toUpperCase() === "ADMIN";
       const [custRes, collRes, empRes, loanRes, reqRes] = await Promise.allSettled([
         getCustomersApi(),
         getCollectionsApi(),
-        isAdminUser ? getEmployeesApi() : Promise.resolve({ success: true, data: [] }),
+        isAdminUser
+          ? getEmployeesApi().catch(() => ({ success: false, data: [] }))
+          : Promise.resolve({ success: true, data: [] }),
         getLoansApi(),
         getChangeRequestsApi()
       ]);
