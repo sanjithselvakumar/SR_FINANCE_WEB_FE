@@ -19,6 +19,11 @@ export default defineConfig({
             }
           });
         }
+      },
+      '/uploads': {
+        target: 'http://127.0.0.1/SR_FINANCE_WEB_BE',
+        changeOrigin: true,
+        secure: false
       }
     }
   }

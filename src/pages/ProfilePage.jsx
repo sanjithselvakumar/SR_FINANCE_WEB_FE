@@ -2,8 +2,13 @@ import React, { useState, useRef, useEffect } from "react";
 import { useAuth, DEFAULT_USER_AVATAR } from "../context/AuthContext";
 import { useFinance } from "../context/FinanceContext";
 import { useNavigate } from "react-router-dom";
-import { changePasswordApi, updateProfileApi } from "../services/api";
-import { formatCurrency } from "../utils/formatters";
+import {
+  changePasswordApi,
+  updateProfileApi,
+  getAppInfoApi,
+  uploadAppApkApi,
+  deleteAppApkApi
+} from "../services/api";
 import {
   User,
   Mail,
@@ -23,17 +28,14 @@ import {
   Briefcase,
   UserCheck,
   MapPin,
-  TrendingUp,
-  PlusCircle,
-  Receipt,
-  Users,
-  FileEdit,
-  ChevronRight
+  Smartphone,
+  Upload,
+  Download
 } from "lucide-react";
 
 const ProfilePage = () => {
   const { currentUser, logout, updateCurrentUser, isAdmin } = useAuth();
-  const { settings, updateSettings, customers, collections, changeRequests } = useFinance();
+  const { settings, updateSettings } = useFinance();
   const navigate = useNavigate();
 
   const [notification, setNotification] = useState(null);
@@ -66,37 +68,6 @@ const ProfilePage = () => {
   const empDivisionCode =
     currentUser?.division ||
     (currentUser?.divisionId ? `DIV${currentUser.divisionId}` : "DIV1");
-
-  const todayStr = new Date().toISOString().split("T")[0];
-
-  const empCollections = (collections || []).filter(
-    (c) =>
-      c.employeeId === currentUser?.id ||
-      c.employeeCode === currentUser?.employeeId ||
-      String(c.employeeId) === String(currentUser?.id)
-  );
-
-  const todayCollections = empCollections.filter(
-    (c) => c.collectionDate === todayStr
-  );
-
-  const todaysCollectionTotal = todayCollections.reduce(
-    (sum, c) => sum + Number(c.amount || 0),
-    0
-  );
-
-  const assignedCustomers = (customers || []).filter(
-    (c) =>
-      c.assignedDivision === empDivisionCode ||
-      c.assignedDivision === empDivisionName ||
-      c.assignedEmployeeId === currentUser?.id
-  );
-
-  const myPendingRequests = (changeRequests || []).filter(
-    (cr) =>
-      (cr.requestedBy === currentUser?.id || cr.requestedBy === currentUser?.employeeId) &&
-      cr.status === "pending"
-  );
 
   // Account Edit Modal State
   const [isEditAccountModalOpen, setIsEditAccountModalOpen] = useState(false);
@@ -216,6 +187,19 @@ const ProfilePage = () => {
 
   const avatarInputRef = useRef(null);
   const logoInputRef = useRef(null);
+  const apkInputRef = useRef(null);
+
+  // App (APK) State (Admin only)
+  const [apkInfo, setApkInfo] = useState({
+    hasApp: false,
+    fileName: null,
+    fileSizeFormatted: "0 MB",
+    version: "1.0.0",
+    uploadedAt: null,
+    downloadUrl: null
+  });
+  const [isUploadingApk, setIsUploadingApk] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   // Auto dismiss notification
   useEffect(() => {
@@ -308,6 +292,147 @@ const ProfilePage = () => {
         message: "Company logo removed. Sidebar reset to default logo."
       });
     }
+  };
+
+  // --- App (APK) Management & Download Handlers ---
+  const fetchApkInfo = async () => {
+    try {
+      const res = await getAppInfoApi();
+      if (res && res.success && res.data) {
+        setApkInfo(res.data);
+      }
+    } catch (err) {
+      console.warn("Failed to retrieve APK info:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchApkInfo();
+  }, []);
+
+  const handleApkFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const fileName = file.name || "";
+    const isApk = fileName.toLowerCase().endsWith(".apk");
+    if (!isApk) {
+      setNotification({
+        type: "error",
+        message: "Please select a valid Android APK file (.apk extension)."
+      });
+      if (apkInputRef.current) apkInputRef.current.value = "";
+      return;
+    }
+
+    if (file.size > 40 * 1024 * 1024) {
+      setNotification({
+        type: "error",
+        message: `File is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Server maximum is 40 MB.`
+      });
+      if (apkInputRef.current) apkInputRef.current.value = "";
+      return;
+    }
+
+    // Auto extract version from name (e.g. app_v1.0.1.apk)
+    let detectedVersion = "1.0.0";
+    const match = fileName.match(/v?(\d+\.\d+(\.\d+)?)/i);
+    if (match) {
+      detectedVersion = match[1];
+    }
+
+    const formData = new FormData();
+    formData.append("apk_file", file);
+    formData.append("version", detectedVersion);
+    formData.append("releaseNotes", `Release build ${fileName}`);
+
+    setIsUploadingApk(true);
+    setUploadProgress(0);
+
+    try {
+      const res = await uploadAppApkApi(formData, (percent) => {
+        setUploadProgress(percent);
+      });
+
+      if (res && res.success) {
+        setApkInfo(res.data);
+        setNotification({
+          type: "success",
+          message: `Android App (${fileName}) uploaded successfully!`
+        });
+      } else {
+        setNotification({
+          type: "error",
+          message: res?.message || "Failed to upload APK file."
+        });
+      }
+    } catch (err) {
+      setNotification({
+        type: "error",
+        message: err.response?.data?.message || err.message || "Failed to upload APK file."
+      });
+    } finally {
+      setIsUploadingApk(false);
+      setUploadProgress(0);
+      if (apkInputRef.current) apkInputRef.current.value = "";
+    }
+  };
+
+  const handleRemoveApk = async () => {
+    if (!window.confirm("Are you sure you want to remove the uploaded APK file?")) {
+      return;
+    }
+
+    try {
+      const res = await deleteAppApkApi();
+      if (res && res.success) {
+        setApkInfo({
+          hasApp: false,
+          fileName: null,
+          fileSizeFormatted: "0 MB",
+          version: "1.0.0",
+          uploadedAt: null,
+          downloadUrl: null
+        });
+        setNotification({
+          type: "success",
+          message: "APK file removed successfully."
+        });
+      } else {
+        setNotification({
+          type: "error",
+          message: res?.message || "Failed to remove APK file."
+        });
+      }
+    } catch (err) {
+      setNotification({
+        type: "error",
+        message: err.response?.data?.message || err.message || "Failed to remove APK file."
+      });
+    }
+  };
+
+  const handleDownloadApk = () => {
+    if (!apkInfo?.hasApp) {
+      setNotification({
+        type: "error",
+        message: "No APK file has been uploaded yet by the Admin."
+      });
+      return;
+    }
+
+    const downloadUrl = "/api/v1/app?download=1";
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.setAttribute("download", apkInfo?.fileName || "SR_Finance.apk");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    setNotification({
+      type: "success",
+      message: `Starting download: ${apkInfo?.fileName || "SR Finance App"}...`
+    });
   };
 
   // Handle Change Password Submit
@@ -669,225 +794,339 @@ const ProfilePage = () => {
         {/* ======================================================================= */}
         <div className="space-y-6">
           {isAdmin ? (
-            /* --- ADMIN RIGHT COLUMN: Company Logo Card --- */
-            <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <Building2 className="w-5 h-5 text-indigo-600" />
-                <h2 className="text-base font-black text-gray-900 tracking-tight">
-                  Company Logo
-                </h2>
-              </div>
+            <>
+              {/* --- ADMIN RIGHT COLUMN: Company Logo Card --- */}
+              <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6 space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <Building2 className="w-5 h-5 text-indigo-600" />
+                  <h2 className="text-base font-black text-gray-900 tracking-tight">
+                    Company Logo
+                  </h2>
+                </div>
 
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-1">
-                {/* Logo Preview Square */}
-                <div className="relative group shrink-0">
-                  <div className="w-24 h-24 rounded-2xl border border-gray-200 bg-gray-50/60 flex items-center justify-center text-xs text-gray-400 font-semibold overflow-hidden">
-                    {settings?.companyLogo ? (
-                      <img
-                        src={settings.companyLogo}
-                        alt="Company Logo"
-                        className="w-full h-full object-contain p-2"
-                      />
-                    ) : (
-                      <span>No logo</span>
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-1">
+                  {/* Logo Preview Square */}
+                  <div className="relative group shrink-0">
+                    <div className="w-24 h-24 rounded-2xl border border-gray-200 bg-gray-50/60 flex items-center justify-center text-xs text-gray-400 font-semibold overflow-hidden">
+                      {settings?.companyLogo ? (
+                        <img
+                          src={settings.companyLogo}
+                          alt="Company Logo"
+                          className="w-full h-full object-contain p-2"
+                        />
+                      ) : (
+                        <span>No logo</span>
+                      )}
+                    </div>
+                    {settings?.companyLogo && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveLogo}
+                        className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow-md flex items-center justify-center transition-all cursor-pointer border border-white"
+                        title="Remove Logo"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     )}
                   </div>
-                  {settings?.companyLogo && (
+
+                  {/* Logo Description */}
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-black text-gray-900 text-sm tracking-tight">
+                      {settings?.companyName || "SR FINANCE"}
+                    </h3>
+                    <p className="text-xs text-gray-500 font-medium mt-1">
+                      Upload a logo to show in the menu and reports.
+                    </p>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                    {settings?.companyLogo && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveLogo}
+                        className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      onClick={handleRemoveLogo}
-                      className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow-md flex items-center justify-center transition-all cursor-pointer border border-white"
-                      title="Remove Logo"
+                      onClick={() => logoInputRef.current?.click()}
+                      className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-md shadow-blue-600/20 transition-all cursor-pointer active:scale-95"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      {settings?.companyLogo ? "Change" : "Upload"}
                     </button>
-                  )}
-                </div>
-
-                {/* Logo Description */}
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-black text-gray-900 text-sm tracking-tight">
-                    {settings?.companyName || "SR FINANCE"}
-                  </h3>
-                  <p className="text-xs text-gray-500 font-medium mt-1">
-                    Upload a logo to show in the menu and reports.
-                  </p>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-                  {settings?.companyLogo && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveLogo}
-                      className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                      <span>Remove</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => logoInputRef.current?.click()}
-                    className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-md shadow-blue-600/20 transition-all cursor-pointer active:scale-95"
-                  >
-                    {settings?.companyLogo ? "Change" : "Upload"}
-                  </button>
-                  <input
-                    type="file"
-                    ref={logoInputRef}
-                    onChange={handleLogoUpload}
-                    accept="image/*"
-                    className="hidden"
-                  />
+                    <input
+                      type="file"
+                      ref={logoInputRef}
+                      onChange={handleLogoUpload}
+                      accept="image/*"
+                      className="hidden"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+
+              {/* --- ADMIN RIGHT COLUMN: App Card --- */}
+              <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <Smartphone className="w-5 h-5 text-emerald-600" />
+                    <div>
+                      <h2 className="text-base font-black text-gray-900 tracking-tight">
+                        App
+                      </h2>
+                      <p className="text-xs text-gray-500 font-medium">
+                        Android APK Mobile Package
+                      </p>
+                    </div>
+                  </div>
+
+                  {apkInfo.hasApp ? (
+                    <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-black flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>v{apkInfo.version || "1.0.0"}</span>
+                    </span>
+                  ) : (
+                    <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
+                      No APK Uploaded
+                    </span>
+                  )}
+                </div>
+
+                {/* Hidden File Input strictly accepting .apk */}
+                <input
+                  type="file"
+                  ref={apkInputRef}
+                  onChange={handleApkFileSelect}
+                  accept=".apk,application/vnd.android.package-archive"
+                  className="hidden"
+                />
+
+                {/* Upload Progress Bar if active */}
+                {isUploadingApk && (
+                  <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2 animate-in fade-in">
+                    <div className="flex items-center justify-between text-xs font-bold text-blue-900">
+                      <div className="flex items-center gap-2">
+                        <span className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                        <span>Uploading APK Package...</span>
+                      </div>
+                      <span>{uploadProgress}%</span>
+                    </div>
+                    <div className="w-full h-2.5 bg-blue-200/60 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full transition-all duration-300"
+                        style={{ width: `${Math.max(uploadProgress, 8)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* APK Details Display when uploaded */}
+                {apkInfo.hasApp ? (
+                  <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-emerald-50/30 border border-emerald-100 space-y-4">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
+                          <Smartphone className="w-6 h-6" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-xs font-black text-gray-900 truncate">
+                              {apkInfo.fileName || "sr_finance_app.apk"}
+                            </h3>
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider shrink-0">
+                              APK
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-gray-500 font-medium mt-0.5">
+                            Size: <span className="font-bold text-gray-700">{apkInfo.fileSizeFormatted}</span>
+                            {apkInfo.uploadedAt && (
+                              <> • Uploaded: <span className="font-bold text-gray-700">{apkInfo.uploadedAt}</span></>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Action Buttons: Download, Re-upload/Replace, Delete */}
+                    <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-emerald-100/70">
+                      <button
+                        type="button"
+                        onClick={handleDownloadApk}
+                        className="flex-1 min-w-[120px] px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download APK</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => apkInputRef.current?.click()}
+                        disabled={isUploadingApk}
+                        className="flex-1 min-w-[110px] px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-black text-xs shadow-md shadow-blue-600/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleRemoveApk}
+                        disabled={isUploadingApk}
+                        className="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                        title="Remove APK"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  /* Empty State with Upload Button */
+                  <div className="p-5 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50 flex flex-col items-center justify-center text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shadow-xs">
+                      <Smartphone className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-black text-gray-800">
+                        Upload Android App (APK)
+                      </p>
+                      <p className="text-[11px] text-gray-500 font-medium max-w-xs mt-0.5">
+                        Select and upload the application .apk build file for mobile collection agents.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => apkInputRef.current?.click()}
+                      disabled={isUploadingApk}
+                      className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-black text-xs shadow-md shadow-blue-600/20 flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+                    >
+                      <Upload className="w-4 h-4" />
+                      <span>Upload</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
           ) : (
-            /* --- EMPLOYEE RIGHT COLUMN: Assigned Division & Activity Overview --- */
-            <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6 space-y-5">
-              {/* Header */}
-              <div className="flex items-center justify-between pb-1 border-b border-gray-100">
+            /* --- EMPLOYEE RIGHT COLUMN: Mobile App (APK) Download Card --- */
+            <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6 space-y-4">
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <Building2 className="w-5 h-5 text-blue-600" />
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/60 text-emerald-600 flex items-center justify-center">
+                    <Smartphone className="w-5 h-5 text-emerald-600" />
+                  </div>
                   <div>
                     <h2 className="text-base font-black text-gray-900 tracking-tight">
-                      Branch & Operations Scope
+                      SR Finance Mobile App
                     </h2>
                     <p className="text-xs text-gray-500 font-medium">
-                      Operational division and daily performance
+                      Android APK Application for Field Staff
                     </p>
                   </div>
                 </div>
 
-                <span className="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 border border-blue-200/60 font-mono font-black text-xs">
-                  {empDivisionCode}
-                </span>
+                {apkInfo.hasApp ? (
+                  <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-black flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>v{apkInfo.version || "1.0.0"}</span>
+                  </span>
+                ) : (
+                  <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
+                    Awaiting Upload
+                  </span>
+                )}
               </div>
 
-              {/* Branch Banner Card */}
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-blue-50/40 border border-blue-100/80 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20 shrink-0">
-                    <MapPin className="w-5 h-5" />
+              {apkInfo.hasApp ? (
+                <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-50 via-emerald-50/20 to-blue-50/20 border border-emerald-100 space-y-4">
+                  {/* File & Version Info */}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
+                      <Smartphone className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-xs font-black text-gray-900 truncate">
+                          {apkInfo.fileName || "sr_finance_app.apk"}
+                        </h3>
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider shrink-0">
+                          LATEST APK
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-gray-500 font-medium mt-0.5">
+                        Size: <span className="font-bold text-gray-800">{apkInfo.fileSizeFormatted}</span>
+                        {apkInfo.uploadedAt && (
+                          <> • Released: <span className="font-bold text-gray-800">{apkInfo.uploadedAt}</span></>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  {apkInfo.releaseNotes && (
+                    <div className="text-[11px] bg-white/80 p-2.5 rounded-xl border border-gray-100 text-gray-600">
+                      <span className="font-bold text-gray-800">What's New:</span> {apkInfo.releaseNotes}
+                    </div>
+                  )}
+
+                  {/* Prominent Download Button */}
+                  <a
+                    href="/api/v1/app?download=1"
+                    download={apkInfo.fileName || "SR_Finance.apk"}
+                    onClick={() => {
+                      setNotification({
+                        type: "success",
+                        message: `Starting download: ${apkInfo.fileName || "SR Finance App"}...`
+                      });
+                    }}
+                    className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.99] group text-center"
+                  >
+                    <Download className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
+                    <span>Download Android APK ({apkInfo.fileSizeFormatted})</span>
+                  </a>
+
+                  {/* Quick Android Installation Tips */}
+                  <div className="p-3 bg-white/70 rounded-xl border border-emerald-100/60 text-[11px] text-gray-600 space-y-1">
+                    <p className="font-bold text-gray-800 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Installation Instructions:</span>
+                    </p>
+                    <ol className="list-decimal list-inside space-y-0.5 text-gray-600 pl-1 text-[11px]">
+                      <li>Tap <strong>Download Android APK</strong> above to begin downloading.</li>
+                      <li>Open the downloaded <code className="text-emerald-700 font-mono font-bold">.apk</code> file from your notification bar or Downloads folder.</li>
+                      <li>Tap <strong>Install</strong> (if Android prompts, enable <em>"Allow from this source"</em>).</li>
+                      <li>Log in using your Employee ID and password to start collections!</li>
+                    </ol>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-5 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50 flex flex-col items-center justify-center text-center space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shadow-xs">
+                    <Smartphone className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-xs font-black text-gray-900">
-                      {empDivisionName}
-                    </h3>
-                    <p className="text-[11px] text-gray-500 font-medium">
-                      Authorized Collection & Field Verification Duty
+                    <p className="text-xs font-black text-gray-800">
+                      Mobile App APK Coming Soon
+                    </p>
+                    <p className="text-[11px] text-gray-500 font-medium max-w-xs mt-0.5">
+                      The Android application APK has not been uploaded by the Administrator yet. Please contact your admin.
                     </p>
                   </div>
-                </div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Active
-                </span>
-              </div>
-
-              {/* 3 Metric Summary Boxes */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {/* 1. Today's Collections */}
-                <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-1">
-                  <div className="flex items-center justify-between text-emerald-700">
-                    <span className="text-[10px] font-black uppercase tracking-wider">Today's Collections</span>
-                    <TrendingUp className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="text-base font-black text-emerald-900">
-                    {formatCurrency(todaysCollectionTotal)}
-                  </div>
-                  <div className="text-[10px] text-emerald-700 font-medium">
-                    {todayCollections.length} entries today
-                  </div>
-                </div>
-
-                {/* 2. Assigned Customers */}
-                <div className="p-3.5 rounded-2xl bg-blue-50/60 border border-blue-100 space-y-1">
-                  <div className="flex items-center justify-between text-blue-700">
-                    <span className="text-[10px] font-black uppercase tracking-wider">Customers</span>
-                    <Users className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="text-base font-black text-blue-900">
-                    {assignedCustomers.length}
-                  </div>
-                  <div className="text-[10px] text-blue-700 font-medium">
-                    in {empDivisionCode}
-                  </div>
-                </div>
-
-                {/* 3. Pending Requests */}
-                <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-100 space-y-1">
-                  <div className="flex items-center justify-between text-amber-700">
-                    <span className="text-[10px] font-black uppercase tracking-wider">Requests</span>
-                    <FileEdit className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="text-base font-black text-amber-900">
-                    {myPendingRequests.length}
-                  </div>
-                  <div className="text-[10px] text-amber-700 font-medium">
-                    Pending review
-                  </div>
-                </div>
-              </div>
-
-              {/* Quick Navigation Shortcuts */}
-              <div className="pt-2 space-y-2">
-                <p className="text-[11px] font-black text-gray-500 uppercase tracking-wider">
-                  Quick Actions
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => navigate("/employee/collection")}
-                    className="p-3 rounded-2xl bg-gray-50 hover:bg-emerald-50 text-gray-800 hover:text-emerald-900 border border-gray-200/80 hover:border-emerald-200 font-bold text-xs flex items-center justify-between transition-all cursor-pointer group"
+                    disabled
+                    className="px-5 py-2.5 rounded-xl bg-gray-200 text-gray-400 font-bold text-xs flex items-center gap-2 cursor-not-allowed"
                   >
-                    <div className="flex items-center gap-2">
-                      <PlusCircle className="w-4 h-4 text-emerald-600" />
-                      <span>Add Collection</span>
-                    </div>
-                    <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:translate-x-0.5 transition-transform" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate("/employee/collections")}
-                    className="p-3 rounded-2xl bg-gray-50 hover:bg-blue-50 text-gray-800 hover:text-blue-900 border border-gray-200/80 hover:border-blue-200 font-bold text-xs flex items-center justify-between transition-all cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Receipt className="w-4 h-4 text-blue-600" />
-                      <span>My Collections</span>
-                    </div>
-                    <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:translate-x-0.5 transition-transform" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate("/employee/customers")}
-                    className="p-3 rounded-2xl bg-gray-50 hover:bg-indigo-50 text-gray-800 hover:text-indigo-900 border border-gray-200/80 hover:border-indigo-200 font-bold text-xs flex items-center justify-between transition-all cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Users className="w-4 h-4 text-indigo-600" />
-                      <span>Find Customer</span>
-                    </div>
-                    <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:translate-x-0.5 transition-transform" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate("/employee/change-requests")}
-                    className="p-3 rounded-2xl bg-gray-50 hover:bg-amber-50 text-gray-800 hover:text-amber-900 border border-gray-200/80 hover:border-amber-200 font-bold text-xs flex items-center justify-between transition-all cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-2">
-                      <FileEdit className="w-4 h-4 text-amber-600" />
-                      <span>Change Requests</span>
-                    </div>
-                    <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:translate-x-0.5 transition-transform" />
+                    <Download className="w-4 h-4" />
+                    <span>APK Unavailable</span>
                   </button>
                 </div>
-              </div>
+              )}
             </div>
           )}
 

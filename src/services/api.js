@@ -717,6 +717,38 @@ export const getDashboardApi = async (
 
 
 // =========================================================
+// 15. APP / APK MANAGEMENT API
+// =========================================================
+
+export const getAppInfoApi = async () => {
+  const res = await api.get(getEndpoint("app"));
+  return res.data;
+};
+
+export const uploadAppApkApi = async (formData, onProgress) => {
+  const res = await api.post(postEndpoint("app"), formData, {
+    headers: {
+      "Content-Type": "multipart/form-data"
+    },
+    onUploadProgress: (progressEvent) => {
+      if (onProgress && progressEvent.total) {
+        const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+        onProgress(percent);
+      }
+    }
+  });
+  return res.data;
+};
+
+export const deleteAppApkApi = async () => {
+  const res = await api.post(postEndpoint("app"), {
+    action: "delete"
+  });
+  return res.data;
+};
+
+
+// =========================================================
 // 15. DEBUG INFORMATION
 // =========================================================
 //

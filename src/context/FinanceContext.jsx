@@ -149,8 +149,15 @@ export const FinanceProvider = ({ children }) => {
           employeeName: col.employeeName || col.employee_name || "",
           division: col.divisionId ? `DIV${col.divisionId}` : (col.division || "DIV1"),
           remarks: col.remarks || col.notes || "",
-          notes: col.notes || col.remarks || "",
-          collectionDate: col.collectionDate || col.collection_date || "",
+          collectionDate: (() => {
+            const raw = String(col.collectionDate || col.collection_date || '').trim();
+            if (!raw || raw === '0000-00-00' || raw.includes('NaN')) {
+              const cr = col.createdAt || col.created_at;
+              return cr ? String(cr).split('T')[0].split(' ')[0] : '';
+            }
+            return raw;
+          })(),
+          createdAt: col.createdAt || col.created_at || "",
           paymentMethod: col.paymentMethod || col.payment_method || "Cash"
         }));
         setCollections(formattedColls);

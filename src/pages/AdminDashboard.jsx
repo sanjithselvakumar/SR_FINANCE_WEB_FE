@@ -56,19 +56,29 @@ const AdminDashboard = () => {
   const isoTodayStr = today.toISOString().split("T")[0];
 
   const isTodayCollection = (col) => {
-    if (!col || !col.collectionDate) return false;
-    const dateStr = String(col.collectionDate).trim();
-    return (
+    if (!col) return false;
+    const dateStr = String(col.collectionDate || '').trim();
+    if (
       dateStr === localTodayStr ||
       dateStr.startsWith(localTodayStr) ||
       dateStr === isoTodayStr ||
       dateStr.startsWith(isoTodayStr)
-    );
+    ) {
+      return true;
+    }
+    if (!dateStr || dateStr === '0000-00-00' || dateStr.includes('NaN')) {
+      if (col.createdAt) {
+        const cStr = String(col.createdAt).trim();
+        return cStr.startsWith(localTodayStr) || cStr.startsWith(isoTodayStr);
+      }
+    }
+    return false;
   };
 
   const todayCollections = filteredCollections.filter(isTodayCollection);
   const todaysCollectionCount = todayCollections.length;
   const todaysCollectionTotal = todayCollections.reduce((sum, col) => sum + Number(col.amount || 0), 0);
+  const allTimeCollectionTotal = filteredCollections.reduce((sum, col) => sum + Number(col.amount || 0), 0);
 
   const currentHour = today.getHours();
   const timeGreeting =
@@ -180,7 +190,9 @@ const AdminDashboard = () => {
             <h3 className="text-2xl font-extrabold text-emerald-600 mt-1">
               {formatCurrency(todaysCollectionTotal)}
             </h3>
-            <span className="text-[11px] text-gray-500 font-bold mt-1 block">Live Daily Total</span>
+            <span className="text-[11px] text-gray-500 font-bold mt-1 block">
+              Live Daily Total ({todaysCollectionCount} {todaysCollectionCount === 1 ? 'receipt' : 'receipts'}) • All-Time: {formatCurrency(allTimeCollectionTotal)}
+            </span>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-all">
             <CalendarCheck className="w-6 h-6" />
