@@ -114,7 +114,7 @@ const Header = ({ isCollapsed, setIsCollapsed }) => {
 
         {/* User Profile Badge (Click to navigate directly to Profile) */}
         <button
-          onClick={() => navigate("/profile")}
+          onClick={() => navigate(isAdmin ? "/profile" : "/employee/profile")}
           className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-gray-100 hover:border-blue-200 transition-all border border-gray-200 cursor-pointer active:scale-95"
           title="Go to Profile"
         >

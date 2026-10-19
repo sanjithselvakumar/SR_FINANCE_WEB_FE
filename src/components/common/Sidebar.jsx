@@ -644,6 +644,22 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
               <FileEdit className="w-5 h-5 text-amber-500 shrink-0" />
               {!isCollapsed && <span>Change Requests</span>}
             </NavLink>
+
+            {/* Profile */}
+            <NavLink
+              to="/employee/profile"
+              className={({ isActive }) =>
+                `flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-sm transition-all duration-150 ${
+                  isActive || location.pathname === "/employee/profile" || location.pathname === "/profile"
+                    ? "border border-[#2563EB] bg-[#F0F6FF] text-[#1D4ED8] font-semibold shadow-xs"
+                    : "border border-transparent text-[#1F2937] hover:text-[#111827] hover:bg-gray-50/90 font-medium"
+                }`
+              }
+              title={isCollapsed ? "Profile" : undefined}
+            >
+              <User className="w-5 h-5 text-indigo-600 shrink-0" />
+              {!isCollapsed && <span>Profile</span>}
+            </NavLink>
           </>
         )}
       </div>

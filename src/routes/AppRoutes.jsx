@@ -117,6 +117,7 @@ const AppRoutes = () => {
             <Route path="/employee/collection" element={<CollectionEntryPage />} />
             <Route path="/employee/collections" element={<MyCollectionsPage />} />
             <Route path="/employee/change-requests" element={<EmployeeChangeRequestsPage />} />
+            <Route path="/employee/profile" element={<ProfilePage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />

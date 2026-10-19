@@ -317,6 +317,16 @@ export const getProfileApi = async () => {
   return res.data;
 };
 
+export const updateProfileApi = async (profileData) => {
+
+  const res = await api.post(
+    postEndpoint("profile"),
+    profileData
+  );
+
+  return res.data;
+};
+
 
 // =========================================================
 // 9. CUSTOMERS API

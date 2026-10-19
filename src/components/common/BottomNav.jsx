@@ -84,10 +84,12 @@ const BottomNav = () => {
 
       {!isAdmin && (
         <NavLink
-          to="/profile"
+          to="/employee/profile"
           className={({ isActive }) =>
             `flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold transition-all ${
-              isActive ? "text-blue-600 font-bold" : "text-gray-500 hover:text-gray-900"
+              isActive || location.pathname === "/profile" || location.pathname === "/employee/profile"
+                ? "text-blue-600 font-bold"
+                : "text-gray-500 hover:text-gray-900"
             }`
           }
         >
