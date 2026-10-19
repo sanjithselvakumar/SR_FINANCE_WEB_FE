@@ -120,6 +120,12 @@ const AddCustomerPage = () => {
     return String(maxId > 0 ? maxId + 1 : (customers?.length ? customers.length + 1 : 1));
   }, [formData.customerId, customers]);
 
+  // Initial Loan ID preview for New Customer (e.g. 123-A)
+  const newCustomerLoanNumberPreview = useMemo(() => {
+    const custId = formData.customerId.trim().replace(/\D/g, "") || nextCustIdPreview;
+    return custId ? `${custId}-A` : "";
+  }, [formData.customerId, nextCustIdPreview]);
+
   const availableEmployees = employees.filter(
     (e) =>
       e.division === formData.assignedDivision ||
@@ -158,6 +164,39 @@ const AddCustomerPage = () => {
         String(l.customerCode) === custCode
     );
   }, [selectedExistingCustomer, loans]);
+
+  // Next Loan ID generator for selected existing customer (e.g. 123-B, 123-C)
+  const nextExistingLoanNumber = useMemo(() => {
+    if (!selectedExistingCustomer) return "";
+    const custCode = String(selectedExistingCustomer.customerId || selectedExistingCustomer.id || "").replace(/\D/g, "");
+    if (!custCode) return "";
+
+    const getSuffix = (index) => {
+      let suffix = "";
+      while (index >= 0) {
+        suffix = String.fromCharCode(65 + (index % 26)) + suffix;
+        index = Math.floor(index / 26) - 1;
+      }
+      return suffix;
+    };
+
+    const usedSuffixes = new Set();
+    const pattern = new RegExp(`^${custCode}-([A-Z]+)$`, "i");
+    (allLoansForSelectedCustomer || []).forEach((l) => {
+      const num = l.loanNumber || l.id || "";
+      const m = String(num).match(pattern);
+      if (m) usedSuffixes.add(m[1].toUpperCase());
+    });
+
+    let idx = 0;
+    while (true) {
+      const suffix = getSuffix(idx);
+      if (!usedSuffixes.has(suffix)) {
+        return `${custCode}-${suffix}`;
+      }
+      idx++;
+    }
+  }, [selectedExistingCustomer, allLoansForSelectedCustomer]);
 
   const activeLoansForSelectedCustomer = useMemo(() => {
     return allLoansForSelectedCustomer.filter(
@@ -399,9 +438,8 @@ const AddCustomerPage = () => {
 
       const res = await addLoan(payload);
       if (res && res.success) {
-        const nextLoanNum = allLoansForSelectedCustomer.length + 1;
         setSuccessMsg(
-          `New Loan #${nextLoanNum} sanctioned: Loan Amount ${formatCurrency(loanAmount)}, Cash Disbursed ${formatCurrency(disbursedAmount)} (Upfront Interest -${formatCurrency(interestAmount)}), Repayable ${formatCurrency(totalPayable)} to ${selectedExistingCustomer.name}!`
+          `New Loan ${nextExistingLoanNumber || `#${nextLoanNum}`} sanctioned: Loan Amount ${formatCurrency(loanAmount)}, Cash Disbursed ${formatCurrency(disbursedAmount)} (Upfront Interest -${formatCurrency(interestAmount)}), Repayable ${formatCurrency(totalPayable)} to ${selectedExistingCustomer.name}!`
         );
         // Reset form inputs
         setExistingLoanData({
@@ -711,9 +749,16 @@ const AddCustomerPage = () => {
                   3. Initial Loan / Balance <span className="text-rose-600">*</span>
                 </h2>
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-black border border-blue-200">
-                REQUIRED
-              </span>
+              <div className="flex items-center gap-2">
+                {newCustomerLoanNumberPreview && (
+                  <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-extrabold border border-blue-300 shadow-2xs">
+                    Allocated Loan ID: {newCustomerLoanNumberPreview}
+                  </span>
+                )}
+                <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-black border border-blue-200">
+                  REQUIRED
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-2">
@@ -1059,12 +1104,19 @@ const AddCustomerPage = () => {
                   <div className="flex items-center gap-2">
                     <Banknote className="w-5 h-5 text-blue-600" />
                     <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">
-                      2. Issue New Loan #{allLoansForSelectedCustomer.length + 1} for {selectedExistingCustomer.name}
+                      2. Issue New Loan for {selectedExistingCustomer.name}
                     </h2>
                   </div>
-                  <span className="text-xs font-mono font-extrabold text-blue-700">
-                    Customer ID: {selectedExistingCustomer.customerId || selectedExistingCustomer.id}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono font-bold text-gray-600">
+                      Customer ID: <strong className="text-gray-900">{selectedExistingCustomer.customerId || selectedExistingCustomer.id}</strong>
+                    </span>
+                    {nextExistingLoanNumber && (
+                      <span className="text-xs font-mono font-black px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 border border-blue-300 shadow-2xs">
+                        Allocated Loan ID: {nextExistingLoanNumber}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
