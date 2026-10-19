@@ -12,6 +12,7 @@ import {
   getEmployeesApi,
   createEmployeeApi,
   updateEmployeeApi,
+  deleteEmployeeApi,
   getLoansApi,
   createLoanApi,
   getChangeRequestsApi,
@@ -124,6 +125,14 @@ export const FinanceProvider = ({ children }) => {
             assignedEmployeeName: c.assignedEmployeeName || ""
           };
         });
+        formattedCusts.sort((a, b) => {
+          const numA = parseInt(a.customerId || a.id, 10);
+          const numB = parseInt(b.customerId || b.id, 10);
+          if (!isNaN(numA) && !isNaN(numB)) {
+            return numA - numB;
+          }
+          return String(a.customerId || a.id || "").localeCompare(String(b.customerId || b.id || ""), undefined, { numeric: true });
+        });
         setCustomers(formattedCusts);
       }
 
@@ -152,8 +161,14 @@ export const FinanceProvider = ({ children }) => {
           ...e,
           id: e.employeeId || `EMP${e.id}`,
           rawId: e.id,
+          employeeId: e.employeeId || `EMP${e.id}`,
+          username: e.username || e.employeeId || `EMP${e.id}`,
+          mobile: e.mobile || e.phone || "",
+          phone: e.phone || e.mobile || "",
+          password: e.password || "password123",
           role: (e.role || "").toUpperCase(),
-          division: e.divisionId ? `DIV${e.divisionId}` : "DIV1"
+          division: e.divisionId === 2 || e.division === "DIV2" ? "DIV2" : "DIV1",
+          status: e.status || "Active"
         }));
         setEmployees(formattedEmps);
       }
@@ -199,14 +214,17 @@ export const FinanceProvider = ({ children }) => {
   // --- EMPLOYEE ACTIONS ---
   const addEmployee = async (employeeData) => {
     try {
-      const divisionNum = employeeData.division === "DIV2" ? 2 : 1;
+      const divisionNum = employeeData.division === "DIV2" || employeeData.divisionId === 2 ? 2 : 1;
+      const phoneVal = employeeData.mobile || employeeData.phone || "";
       const payload = {
-        employeeId: employeeData.employeeId,
+        employeeId: employeeData.employeeId || employeeData.username,
         name: employeeData.name,
-        email: employeeData.email,
-        password: employeeData.password,
+        email: employeeData.email?.trim() || `${(employeeData.username || employeeData.employeeId || "emp").toLowerCase().replace(/[^a-z0-9]/g, "")}@srfinance.com`,
+        phone: phoneVal,
+        mobile: phoneVal,
+        password: employeeData.password || "password123",
         divisionId: divisionNum,
-        status: "Active"
+        status: employeeData.status || "Active"
       };
       const res = await createEmployeeApi(payload);
       if (res.success) {
@@ -224,12 +242,16 @@ export const FinanceProvider = ({ children }) => {
     try {
       const targetEmp = employees.find((e) => e.id === id || e.employeeId === id || e.rawId === id);
       if (targetEmp?.rawId) {
+        const divisionNum = updatedData.division === "DIV2" || updatedData.divisionId === 2 ? 2 : 1;
+        const phoneVal = updatedData.mobile !== undefined ? updatedData.mobile : (updatedData.phone !== undefined ? updatedData.phone : (targetEmp.mobile || targetEmp.phone || ""));
         const res = await updateEmployeeApi({
           id: targetEmp.rawId,
-          employeeId: updatedData.employeeId || targetEmp.employeeId,
+          employeeId: updatedData.employeeId || updatedData.username || targetEmp.employeeId,
           name: updatedData.name || targetEmp.name,
           email: updatedData.email || targetEmp.email,
-          divisionId: updatedData.division === "DIV2" ? 2 : 1,
+          phone: phoneVal,
+          mobile: phoneVal,
+          divisionId: divisionNum,
           status: updatedData.status || targetEmp.status,
           ...(updatedData.password ? { password: updatedData.password } : {})
         });
@@ -257,7 +279,22 @@ export const FinanceProvider = ({ children }) => {
   };
 
   const deleteEmployee = async (id) => {
-    await updateEmployee(id, { status: "Inactive" });
+    try {
+      const targetEmp = employees.find((e) => e.id === id || e.employeeId === id || e.rawId === id);
+      const targetRawId = targetEmp?.rawId || (id && !isNaN(id) ? Number(id) : null);
+      const targetEmpCode = targetEmp?.employeeId || targetEmp?.id || id;
+
+      const res = await deleteEmployeeApi(targetRawId, targetEmpCode);
+      if (res && res.success) {
+        setEmployees((prev) => prev.filter((e) => e.id !== id && e.rawId !== id && e.employeeId !== id));
+        await refreshAllData();
+        return { success: true, message: res.message || "Employee permanently deleted" };
+      }
+      return { success: false, message: res?.message || "Failed to delete employee" };
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || "Employee deletion failed";
+      return { success: false, message: errMsg };
+    }
   };
 
   // --- CUSTOMER ACTIONS ---

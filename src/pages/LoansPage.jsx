@@ -28,9 +28,9 @@ const LoansPage = () => {
     if (searchTerm) {
       const q = searchTerm.toLowerCase();
       return (
-        loan.loanNumber.toLowerCase().includes(q) ||
-        loan.customerName.toLowerCase().includes(q) ||
-        loan.customerId.toLowerCase().includes(q)
+        String(loan.loanNumber || "").toLowerCase().includes(q) ||
+        String(loan.customerName || "").toLowerCase().includes(q) ||
+        String(loan.customerCode || loan.customerId || "").toLowerCase().includes(q)
       );
     }
     return true;
@@ -153,7 +153,7 @@ const LoansPage = () => {
                     {/* Customer */}
                     <td className="p-4 text-center">
                       <div className="font-extrabold text-gray-900">{loan.customerName}</div>
-                      <div className="font-mono text-[10px] text-gray-500">{loan.customerId}</div>
+                      <div className="font-mono text-[10px] text-gray-500">ID: {loan.customerCode || loan.customerId}</div>
                     </td>
 
                     {/* Division */}

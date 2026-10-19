@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { loginApi, logoutApi, getProfileApi } from "../services/api";
 
+export const DEFAULT_USER_AVATAR = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150";
+
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
@@ -29,9 +31,7 @@ export const AuthProvider = ({ children }) => {
     }
     if (user) {
       const customAvatar = localStorage.getItem("sr_finance_user_avatar");
-      if (customAvatar) {
-        user.avatar = customAvatar;
-      }
+      user.avatar = customAvatar || user.avatar || DEFAULT_USER_AVATAR;
     }
     return user;
   });
@@ -67,9 +67,7 @@ export const AuthProvider = ({ children }) => {
           };
 
           const customAvatar = localStorage.getItem("sr_finance_user_avatar");
-          if (customAvatar) {
-            normalizedUser.avatar = customAvatar;
-          }
+          normalizedUser.avatar = customAvatar || normalizedUser.avatar || DEFAULT_USER_AVATAR;
 
           setCurrentUser((prev) => {
             if (!prev || prev.id !== normalizedUser.id || prev.role !== normalizedUser.role) {
@@ -144,6 +142,8 @@ export const AuthProvider = ({ children }) => {
         const user = res.data.user;
         user.role = (user.role || "").toUpperCase();
         user.division = user.divisionId ? `DIV${user.divisionId}` : (user.division || "ALL");
+        const customAvatar = localStorage.getItem("sr_finance_user_avatar");
+        user.avatar = customAvatar || user.avatar || DEFAULT_USER_AVATAR;
         setCurrentUser(user);
         if (user.role === "EMPLOYEE") {
           setActiveDivisionFilter(user.division);
@@ -183,7 +183,7 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem("sr_finance_user_avatar", fieldsToUpdate.avatar);
       } else if (fieldsToUpdate.avatar === null || fieldsToUpdate.avatar === "") {
         localStorage.removeItem("sr_finance_user_avatar");
-        updated.avatar = null;
+        updated.avatar = DEFAULT_USER_AVATAR;
       }
       return updated;
     });

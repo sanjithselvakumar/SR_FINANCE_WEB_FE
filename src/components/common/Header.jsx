@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth, DEFAULT_USER_AVATAR } from "../../context/AuthContext";
 import { useFinance } from "../../context/FinanceContext";
 import { useNavigate } from "react-router-dom";
 import logoImg from "../../assets/logo.png";
@@ -122,10 +122,14 @@ const Header = ({ isCollapsed, setIsCollapsed }) => {
             src={
               currentUser?.avatar ||
               localStorage.getItem("sr_finance_user_avatar") ||
-              "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150"
+              DEFAULT_USER_AVATAR
             }
             alt={currentUser?.name}
             className="w-8 h-8 rounded-full object-cover ring-2 ring-blue-600 bg-white shrink-0"
+            onError={(e) => {
+              e.target.onerror = null;
+              e.target.src = DEFAULT_USER_AVATAR;
+            }}
           />
           <div className="text-left hidden md:block">
             <div className="text-xs font-extrabold text-gray-900 leading-tight">

@@ -4,7 +4,7 @@ import { X, Landmark, Save, Calculator } from "lucide-react";
 import { formatCurrency } from "../../utils/formatters";
 
 const LoanFormModal = ({ isOpen, onClose, customerIdDefault = "" }) => {
-  const { addLoan, customers, settings } = useFinance();
+  const { addLoan, customers, settings, loans } = useFinance();
 
   const [formData, setFormData] = useState({
     customerId: "",
@@ -25,6 +25,49 @@ const LoanFormModal = ({ isOpen, onClose, customerIdDefault = "" }) => {
     }
   }, [customerIdDefault, customers, isOpen]);
 
+  const selectedCust = customers.find(
+    (c) => String(c.id) === String(formData.customerId) || String(c.rawId) === String(formData.customerId)
+  );
+
+  const previewLoanNumber = React.useMemo(() => {
+    if (!selectedCust) return "";
+    const custCode = String(selectedCust.customerId || selectedCust.id || "").replace(/\D/g, "");
+    if (!custCode) return "";
+
+    const custLoans = (loans || []).filter(
+      (l) =>
+        String(l.customerId) === String(selectedCust.rawId || selectedCust.id) ||
+        String(l.customerCode) === custCode ||
+        String(l.customerId) === custCode
+    );
+
+    const getSuffix = (index) => {
+      let suffix = "";
+      while (index >= 0) {
+        suffix = String.fromCharCode(65 + (index % 26)) + suffix;
+        index = Math.floor(index / 26) - 1;
+      }
+      return suffix;
+    };
+
+    const usedSuffixes = new Set();
+    const pattern = new RegExp(`^${custCode}-([A-Z]+)$`, "i");
+    custLoans.forEach((l) => {
+      const num = l.loanNumber || l.id || "";
+      const m = String(num).match(pattern);
+      if (m) usedSuffixes.add(m[1].toUpperCase());
+    });
+
+    let idx = 0;
+    while (true) {
+      const suffix = getSuffix(idx);
+      if (!usedSuffixes.has(suffix)) {
+        return `${custCode}-${suffix}`;
+      }
+      idx++;
+    }
+  }, [selectedCust, loans]);
+
   const loanAmount = Number(formData.principalAmount) || 0;
   const rate = Number(formData.interestRate) || 0;
   const interestAmount = (loanAmount * rate) / 100;
@@ -40,7 +83,6 @@ const LoanFormModal = ({ isOpen, onClose, customerIdDefault = "" }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const selectedCust = customers.find((c) => c.id === formData.customerId);
     if (!selectedCust) {
       alert("Please select a valid customer.");
       return;
@@ -79,7 +121,17 @@ const LoanFormModal = ({ isOpen, onClose, customerIdDefault = "" }) => {
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs font-bold text-gray-800">
           {/* Customer Selector */}
           <div>
-            <label className="block font-bold mb-1 text-gray-700">Select Customer *</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block font-bold text-gray-700">Select Customer *</label>
+              {previewLoanNumber && (
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-blue-700">
+                  <span>Assigned Loan ID:</span>
+                  <span className="font-mono px-2 py-0.5 rounded-md bg-blue-100 border border-blue-300 text-blue-900 font-black">
+                    {previewLoanNumber}
+                  </span>
+                </div>
+              )}
+            </div>
             <select
               name="customerId"
               value={formData.customerId}
@@ -90,7 +142,7 @@ const LoanFormModal = ({ isOpen, onClose, customerIdDefault = "" }) => {
               <option value="">-- Choose Customer --</option>
               {customers.map((cust) => (
                 <option key={cust.id} value={cust.id}>
-                  {cust.name} ({cust.id}) - {cust.assignedDivision}
+                  {cust.name} (ID: {cust.customerId || cust.id}) - {cust.assignedDivision}
                 </option>
               ))}
             </select>

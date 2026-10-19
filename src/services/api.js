@@ -545,6 +545,28 @@ export const updateEmployeeApi = async (
 };
 
 
+// -------------------------
+// DELETE EMPLOYEE (PERMANENT)
+// -------------------------
+
+export const deleteEmployeeApi = async (
+  id,
+  employeeId
+) => {
+
+  const res = await api.post(
+    postEndpoint("employees"),
+    {
+      action: "delete",
+      id,
+      employeeId
+    }
+  );
+
+  return res.data;
+};
+
+
 // =========================================================
 // 12. LOANS API
 // =========================================================

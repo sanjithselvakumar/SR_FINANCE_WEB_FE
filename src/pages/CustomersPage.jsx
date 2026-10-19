@@ -9,7 +9,10 @@ import {
   Eye,
   SlidersHorizontal,
   FileSpreadsheet,
-  Upload
+  Upload,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown
 } from "lucide-react";
 import CustomerFormModal from "../components/forms/CustomerFormModal";
 import ImportCustomerModal from "../components/forms/ImportCustomerModal";
@@ -27,6 +30,34 @@ const CustomersPage = () => {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [customerToEdit, setCustomerToEdit] = useState(null);
+
+  // Sorting state: default by customer ID in ascending order
+  const [sortField, setSortField] = useState("id");
+  const [sortOrder, setSortOrder] = useState("asc");
+
+  const getAgentName = (cust) => {
+    if (cust.assignedEmployeeName) return cust.assignedEmployeeName;
+    const empId = cust.assignedEmployeeId;
+    if (empId) {
+      const emp = employees.find(
+        (e) => e.id === empId || e.rawId === Number(empId) || e.employeeId === empId || e.id === `EMP${empId}`
+      );
+      if (emp) return emp.name;
+    }
+    const div = cust.assignedDivision || cust.division || (cust.divisionId ? `DIV${cust.divisionId}` : "");
+    if (div === "DIV1" || cust.divisionId === 1) return "Kavi";
+    if (div === "DIV2" || cust.divisionId === 2) return "Subramani";
+    return "Unassigned";
+  };
+
+  const handleSort = (field) => {
+    if (sortField === field) {
+      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortOrder("asc");
+    }
+  };
 
   // Scoped customer dataset based on division filter and search query
   const targetDivision = isAdmin ? activeDivisionFilter : userDivision;
@@ -53,15 +84,37 @@ const CustomersPage = () => {
     return true;
   });
 
+  const sortedCustomers = [...visibleCustomers].sort((a, b) => {
+    let result = 0;
+    if (sortField === "id" || sortField === "customerId") {
+      const numA = parseInt(a.customerId || a.id, 10);
+      const numB = parseInt(b.customerId || b.id, 10);
+      if (!isNaN(numA) && !isNaN(numB)) {
+        result = numA - numB;
+      } else {
+        result = String(a.customerId || a.id || "").localeCompare(String(b.customerId || b.id || ""), undefined, { numeric: true });
+      }
+    } else if (sortField === "name") {
+      result = (a.name || "").localeCompare(b.name || "");
+    } else if (sortField === "phone") {
+      result = (a.phone || a.mobile || "").localeCompare(b.phone || b.mobile || "");
+    } else if (sortField === "division") {
+      result = (a.assignedDivision || "").localeCompare(b.assignedDivision || "");
+    } else if (sortField === "agent") {
+      result = getAgentName(a).localeCompare(getAgentName(b));
+    }
+    return sortOrder === "asc" ? result : -result;
+  });
+
   const getCustKey = (cust) => String(cust.id || cust.customerId || cust.rawId);
 
   const isAllSelected =
-    visibleCustomers.length > 0 &&
-    visibleCustomers.every((cust) => selectedIds.includes(getCustKey(cust)));
+    sortedCustomers.length > 0 &&
+    sortedCustomers.every((cust) => selectedIds.includes(getCustKey(cust)));
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {
-      const allKeys = visibleCustomers.map((c) => getCustKey(c));
+      const allKeys = sortedCustomers.map((c) => getCustKey(c));
       setSelectedIds(allKeys);
     } else {
       setSelectedIds([]);
@@ -76,7 +129,7 @@ const CustomersPage = () => {
     );
   };
 
-  const selectedCustomers = visibleCustomers.filter((c) =>
+  const selectedCustomers = sortedCustomers.filter((c) =>
     selectedIds.includes(getCustKey(c))
   );
 
@@ -114,20 +167,6 @@ const CustomersPage = () => {
     }
   };
 
-  const getAgentName = (cust) => {
-    if (cust.assignedEmployeeName) return cust.assignedEmployeeName;
-    const empId = cust.assignedEmployeeId;
-    if (empId) {
-      const emp = employees.find(
-        (e) => e.id === empId || e.rawId === Number(empId) || e.employeeId === empId || e.id === `EMP${empId}`
-      );
-      if (emp) return emp.name;
-    }
-    const div = cust.assignedDivision || cust.division || (cust.divisionId ? `DIV${cust.divisionId}` : "");
-    if (div === "DIV1" || cust.divisionId === 1) return "Kavi";
-    if (div === "DIV2" || cust.divisionId === 2) return "Subramani";
-    return "Unassigned";
-  };
 
   return (
     <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto bg-slate-50/50 min-h-screen text-gray-900 pb-20 md:pb-8">
@@ -257,6 +296,23 @@ const CustomersPage = () => {
             </div>
           </div>
         )}
+
+        {/* Sort Order Quick Toggle */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"))}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold rounded-xl transition-all cursor-pointer border border-gray-200"
+            title="Toggle Ascending / Descending order"
+          >
+            {sortOrder === "asc" ? (
+              <ArrowUp className="w-3.5 h-3.5 text-blue-600" />
+            ) : (
+              <ArrowDown className="w-3.5 h-3.5 text-blue-600" />
+            )}
+            <span>Order: {sortOrder === "asc" ? "Ascending (1 → 9)" : "Descending (9 → 1)"}</span>
+          </button>
+        </div>
       </div>
 
       {/* 3. CUSTOMER RECORDS (Desktop Table + Mobile Cards) */}
@@ -277,8 +333,34 @@ const CustomersPage = () => {
                     />
                   </th>
                 )}
-                <th className="p-3.5 text-left">Customer Name</th>
-                <th className="p-3.5 text-center">Customer ID</th>
+                <th
+                  className="p-3.5 text-left cursor-pointer hover:text-blue-600 transition-colors select-none"
+                  onClick={() => handleSort("name")}
+                  title="Click to sort by Name"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span>Customer Name</span>
+                    {sortField === "name" ? (
+                      sortOrder === "asc" ? <ArrowUp className="w-3 h-3 text-blue-600" /> : <ArrowDown className="w-3 h-3 text-blue-600" />
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 text-gray-400" />
+                    )}
+                  </div>
+                </th>
+                <th
+                  className="p-3.5 text-center cursor-pointer hover:text-blue-600 transition-colors select-none"
+                  onClick={() => handleSort("id")}
+                  title="Click to sort by Customer ID"
+                >
+                  <div className="flex items-center justify-center gap-1.5">
+                    <span>Customer ID</span>
+                    {sortField === "id" ? (
+                      sortOrder === "asc" ? <ArrowUp className="w-3 h-3 text-blue-600" /> : <ArrowDown className="w-3 h-3 text-blue-600" />
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 text-gray-400" />
+                    )}
+                  </div>
+                </th>
                 <th className="p-3.5 text-center">Phone</th>
                 <th className="p-3.5 text-center">Division</th>
                 <th className="p-3.5 text-right">Loan Amount</th>
@@ -288,14 +370,14 @@ const CustomersPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 font-semibold">
-              {visibleCustomers.length === 0 ? (
+              {sortedCustomers.length === 0 ? (
                 <tr>
                   <td colSpan={isAdmin ? 8 : 7} className="p-10 text-center text-gray-500 font-medium">
                     No customers found.
                   </td>
                 </tr>
               ) : (
-                visibleCustomers.map((cust) => {
+                sortedCustomers.map((cust) => {
                   const key = getCustKey(cust);
                   const isSelected = selectedIds.includes(key);
                   const custLoans = loans?.filter(
@@ -435,12 +517,12 @@ const CustomersPage = () => {
 
         {/* Mobile Stacked Cards View */}
         <div className="block md:hidden p-4 space-y-3">
-          {visibleCustomers.length === 0 ? (
+          {sortedCustomers.length === 0 ? (
             <div className="p-8 text-center text-gray-500 font-medium">
               No customers found.
             </div>
           ) : (
-            visibleCustomers.map((cust) => {
+            sortedCustomers.map((cust) => {
               const custLoans = loans?.filter(
                 (l) => (String(l.customerId) === String(cust.rawId || cust.id) ||
                         String(l.customerCode) === String(cust.id || cust.customerId))

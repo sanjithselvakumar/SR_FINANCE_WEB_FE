@@ -53,8 +53,7 @@ const AddCustomerPage = () => {
     assignedEmployeeId: ""
   });
 
-  // Optional Initial Loan Toggle for New Customer
-  const [includeLoan, setIncludeLoan] = useState(false);
+  // Initial Loan Setup for New Customer (Required)
   const [loanData, setLoanData] = useState({
     loanType: "Daily Collection Loan",
     principalAmount: "10000",
@@ -296,6 +295,12 @@ const AddCustomerPage = () => {
       return;
     }
 
+    const loanPrincipal = Number(loanData.principalAmount);
+    if (!loanData.principalAmount || isNaN(loanPrincipal) || loanPrincipal <= 0) {
+      setErrorMsg("Please enter a valid loan amount (e.g. 10000).");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const cleanCustId = formData.customerId.trim().replace(/\D/g, "");
@@ -310,9 +315,9 @@ const AddCustomerPage = () => {
       const result = await addCustomer(customerPayload);
 
       if (result && result.success) {
-        if (includeLoan && addLoan) {
+        if (addLoan) {
           try {
-            const loanAmount = Number(loanData.principalAmount) || 10000;
+            const loanAmount = loanPrincipal;
             const rate = Number(loanData.interestRate) || 0;
             const interestAmount = (loanAmount * rate) / 100;
             const disbursedAmount = Math.max(0, loanAmount - interestAmount);
@@ -335,7 +340,7 @@ const AddCustomerPage = () => {
           }
         }
 
-        setSuccessMsg(result.message || "Customer successfully registered!");
+        setSuccessMsg(result.message || "Customer successfully registered with loan!");
         setTimeout(() => {
           navigate("/customers");
         }, 1500);
@@ -697,134 +702,123 @@ const AddCustomerPage = () => {
             </div>
           </div>
 
-          {/* SECTION 3: Optional Initial Loan Setup */}
+          {/* SECTION 3: Required Initial Loan Setup */}
           <div className="bg-white rounded-2xl border border-gray-200 shadow-xs p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-blue-600" />
                 <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">
-                  3. Initial Loan / Balance (Optional)
+                  3. Initial Loan / Balance <span className="text-rose-600">*</span>
                 </h2>
               </div>
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={includeLoan}
-                  onChange={(e) => setIncludeLoan(e.target.checked)}
-                  className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
-                />
-                <span className="text-xs font-extrabold text-blue-700">Add Loan Now</span>
-              </label>
+              <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-black border border-blue-200">
+                REQUIRED
+              </span>
             </div>
 
-            {includeLoan ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-2 animate-in fade-in duration-150">
-                {/* Principal Amount */}
-                <div>
-                  <label className="block text-xs font-extrabold text-gray-700 mb-1.5">
-                    Loan Amount (₹) <span className="text-rose-600">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    name="principalAmount"
-                    value={loanData.principalAmount}
-                    onChange={handleLoanChange}
-                    placeholder="10000"
-                    className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 focus:bg-white text-gray-900 font-bold text-xs"
-                  />
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-2">
+              {/* Principal Amount */}
+              <div>
+                <label className="block text-xs font-extrabold text-gray-700 mb-1.5">
+                  Loan Amount (₹) <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="number"
+                  name="principalAmount"
+                  required
+                  value={loanData.principalAmount}
+                  onChange={handleLoanChange}
+                  placeholder="10000"
+                  className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 focus:bg-white text-gray-900 font-bold text-xs"
+                />
+              </div>
 
-                {/* Interest Rate (%) */}
-                <div>
-                  <label className="block text-xs font-extrabold text-gray-700 mb-1.5">
-                    Interest Rate (%)
-                  </label>
-                  <input
-                    type="number"
-                    name="interestRate"
-                    value={loanData.interestRate}
-                    onChange={handleLoanChange}
-                    placeholder="10"
-                    className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 focus:bg-white text-gray-900 font-bold text-xs"
-                  />
-                </div>
+              {/* Interest Rate (%) */}
+              <div>
+                <label className="block text-xs font-extrabold text-gray-700 mb-1.5">
+                  Interest Rate (%)
+                </label>
+                <input
+                  type="number"
+                  name="interestRate"
+                  value={loanData.interestRate}
+                  onChange={handleLoanChange}
+                  placeholder="10"
+                  className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 focus:bg-white text-gray-900 font-bold text-xs"
+                />
+              </div>
 
-                {/* Daily Installment */}
-                <div>
-                  <label className="block text-xs font-extrabold text-gray-700 mb-1.5">
-                    Daily Installment (₹)
-                  </label>
-                  <input
-                    type="number"
-                    name="installmentAmount"
-                    value={loanData.installmentAmount}
-                    onChange={handleLoanChange}
-                    placeholder="100"
-                    className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 focus:bg-white text-gray-900 font-bold text-xs"
-                  />
-                </div>
+              {/* Daily Installment */}
+              <div>
+                <label className="block text-xs font-extrabold text-gray-700 mb-1.5">
+                  Daily Installment (₹)
+                </label>
+                <input
+                  type="number"
+                  name="installmentAmount"
+                  value={loanData.installmentAmount}
+                  onChange={handleLoanChange}
+                  placeholder="100"
+                  className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 focus:bg-white text-gray-900 font-bold text-xs"
+                />
+              </div>
 
-                {/* Start Date */}
-                <div>
-                  <label className="block text-xs font-extrabold text-gray-700 mb-1.5">
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    name="loanDate"
-                    value={loanData.loanDate}
-                    onChange={handleLoanChange}
-                    className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 focus:bg-white text-gray-900 font-bold text-xs"
-                  />
-                </div>
+              {/* Start Date */}
+              <div>
+                <label className="block text-xs font-extrabold text-gray-700 mb-1.5">
+                  Start Date
+                </label>
+                <input
+                  type="date"
+                  name="loanDate"
+                  value={loanData.loanDate}
+                  onChange={handleLoanChange}
+                  className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 focus:bg-white text-gray-900 font-bold text-xs"
+                />
+              </div>
 
-                {/* Upfront Interest Calculation Summary Box */}
-                <div className="col-span-1 sm:col-span-2 md:col-span-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide mb-2 flex flex-wrap items-center justify-between gap-1">
-                    <span>Daily Collection Calculation (Upfront Interest Deduction)</span>
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                      Customer Repays Loan Amount Only
+              {/* Upfront Interest Calculation Summary Box */}
+              <div className="col-span-1 sm:col-span-2 md:col-span-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide mb-2 flex flex-wrap items-center justify-between gap-1">
+                  <span>Daily Collection Calculation (Upfront Interest Deduction)</span>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    Customer Repays Loan Amount Only
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                  <div className="p-2.5 rounded-lg bg-white border border-gray-200 shadow-2xs">
+                    <span className="text-[10px] font-bold text-gray-500 uppercase block">Loan Amount</span>
+                    <span className="text-sm font-black text-gray-900 font-mono">
+                      {formatCurrency(calculatedNewLoan.loanAmount)}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                    <div className="p-2.5 rounded-lg bg-white border border-gray-200 shadow-2xs">
-                      <span className="text-[10px] font-bold text-gray-500 uppercase block">Loan Amount</span>
-                      <span className="text-sm font-black text-gray-900 font-mono">
-                        {formatCurrency(calculatedNewLoan.loanAmount)}
-                      </span>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 shadow-2xs">
-                      <span className="text-[10px] font-bold text-amber-800 uppercase block">
-                        Less Interest ({loanData.interestRate || 0}%)
-                      </span>
-                      <span className="text-sm font-black text-amber-700 font-mono">
-                        - {formatCurrency(calculatedNewLoan.interestAmount)}
-                      </span>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 shadow-2xs">
-                      <span className="text-[10px] font-bold text-emerald-800 uppercase block">
-                        Cash Given to Customer
-                      </span>
-                      <span className="text-sm font-black text-emerald-700 font-mono">
-                        {formatCurrency(calculatedNewLoan.disbursedAmount)}
-                      </span>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 shadow-2xs">
-                      <span className="text-[10px] font-bold text-blue-800 uppercase block">
-                        Customer Repays (Total Due)
-                      </span>
-                      <span className="text-sm font-black text-blue-700 font-mono">
-                        {formatCurrency(calculatedNewLoan.totalPayable)}
-                      </span>
-                    </div>
+                  <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 shadow-2xs">
+                    <span className="text-[10px] font-bold text-amber-800 uppercase block">
+                      Less Interest ({loanData.interestRate || 0}%)
+                    </span>
+                    <span className="text-sm font-black text-amber-700 font-mono">
+                      - {formatCurrency(calculatedNewLoan.interestAmount)}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 shadow-2xs">
+                    <span className="text-[10px] font-bold text-emerald-800 uppercase block">
+                      Cash Given to Customer
+                    </span>
+                    <span className="text-sm font-black text-emerald-700 font-mono">
+                      {formatCurrency(calculatedNewLoan.disbursedAmount)}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 shadow-2xs">
+                    <span className="text-[10px] font-bold text-blue-800 uppercase block">
+                      Customer Repays (Total Due)
+                    </span>
+                    <span className="text-sm font-black text-blue-700 font-mono">
+                      {formatCurrency(calculatedNewLoan.totalPayable)}
+                    </span>
                   </div>
                 </div>
               </div>
-            ) : (
-              <p className="text-xs text-gray-500 font-medium">
-                Check "Add Loan Now" above if this customer has an initial loan amount to collect. You can also add or manage loans later.
-              </p>
-            )}
+            </div>
           </div>
 
           {/* Footer Action Buttons */}
@@ -945,36 +939,6 @@ const AddCustomerPage = () => {
                   </div>
                 )}
 
-                {/* Helpful quick pick list if no search query */}
-                {!existingSearchQuery.trim() && (customers || []).length > 0 && (
-                  <div>
-                    <span className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider block mb-2">
-                      Recent Customers:
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                      {(customers || []).slice(0, 6).map((c) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => setSelectedExistingCustomer(c)}
-                          className="p-3 rounded-xl border border-gray-200 hover:border-blue-400 hover:bg-blue-50/50 transition-all text-left flex items-center justify-between cursor-pointer group bg-gray-50/50"
-                        >
-                          <div className="truncate mr-2">
-                            <div className="text-xs font-extrabold text-gray-900 group-hover:text-blue-700 truncate">
-                              {c.name}
-                            </div>
-                            <div className="text-[10px] font-mono text-gray-500">
-                              ID: {c.customerId || c.id} &bull; {c.phone || c.mobile || "—"}
-                            </div>
-                          </div>
-                          <span className="px-2 py-0.5 rounded-md bg-white border border-gray-200 text-[10px] font-bold text-gray-600 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 transition-all">
-                            Choose
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             ) : (
               /* Selected Customer Card Preview with Multi-Loan Awareness */

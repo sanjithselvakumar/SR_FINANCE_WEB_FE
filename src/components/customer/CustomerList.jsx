@@ -29,7 +29,15 @@ const CustomerList = ({ customers, onViewCustomer, onSelectCustomer }) => {
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100 text-xs font-bold text-gray-800">
-          {customers.filter(c => !c.status || c.status.toLowerCase() !== "inactive").map((cust) => {
+          {customers
+            .filter(c => !c.status || c.status.toLowerCase() !== "inactive")
+            .sort((a, b) => {
+              const numA = parseInt(a.customerId || a.id, 10);
+              const numB = parseInt(b.customerId || b.id, 10);
+              if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+              return String(a.customerId || a.id || "").localeCompare(String(b.customerId || b.id || ""), undefined, { numeric: true });
+            })
+            .map((cust) => {
             const custLoans = loans?.filter(
               (l) => (String(l.customerId) === String(cust.rawId || cust.id) ||
                       String(l.customerCode) === String(cust.id || cust.customerId))

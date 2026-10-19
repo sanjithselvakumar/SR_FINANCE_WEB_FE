@@ -10,7 +10,7 @@ import {
 import EmployeeFormModal from "../components/forms/EmployeeFormModal";
 
 const EmployeesPage = () => {
-  const { employees, toggleEmployeeStatus, resetEmployeePassword, deleteEmployee } = useFinance();
+  const { employees, resetEmployeePassword, deleteEmployee } = useFinance();
   const [searchTerm, setSearchTerm] = useState("");
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [employeeToEdit, setEmployeeToEdit] = useState(null);
@@ -39,9 +39,12 @@ const EmployeesPage = () => {
     }
   };
 
-  const handleDelete = (id, name) => {
-    if (confirm(`Are you sure you want to deactivate/remove employee ${name}?`)) {
-      deleteEmployee(id);
+  const handleDelete = async (id, name) => {
+    if (confirm(`Are you sure you want to permanently delete employee "${name}" from the database? This action cannot be undone.`)) {
+      const res = await deleteEmployee(id);
+      if (res && !res.success) {
+        alert(res.message || "Failed to delete employee");
+      }
     }
   };
 
@@ -133,17 +136,15 @@ const EmployeesPage = () => {
                     </td>
 
                     <td className="p-3.5 text-center">
-                      <button
-                        onClick={() => toggleEmployeeStatus(emp.id)}
-                        className={`px-2.5 py-0.5 text-[10px] font-extrabold rounded-md border transition-all ${
+                      <span
+                        className={`inline-block px-2.5 py-0.5 text-[10px] font-extrabold rounded-md border select-none ${
                           emp.status === "Active"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                             : "bg-rose-50 text-rose-700 border-rose-300"
                         }`}
-                        title="Click to toggle status"
                       >
                         {emp.status}
-                      </button>
+                      </span>
                     </td>
 
                     <td className="p-3.5 text-center">
@@ -165,7 +166,7 @@ const EmployeesPage = () => {
                         <button
                           onClick={() => handleDelete(emp.id, emp.name)}
                           className="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all"
-                          title="Remove/Deactivate"
+                          title="Permanently Delete Employee"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -205,16 +206,15 @@ const EmployeesPage = () => {
                     </div>
                   </div>
 
-                  <button
-                    onClick={() => toggleEmployeeStatus(emp.id)}
-                    className={`px-2 py-0.5 text-[10px] font-extrabold rounded-md border ${
+                  <span
+                    className={`inline-block px-2 py-0.5 text-[10px] font-extrabold rounded-md border select-none ${
                       emp.status === "Active"
                         ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                         : "bg-rose-50 text-rose-700 border-rose-300"
                     }`}
                   >
                     {emp.status}
-                  </button>
+                  </span>
                 </div>
 
                 <div className="text-xs text-gray-600 space-y-1 pt-1 border-t border-gray-100">
@@ -248,7 +248,7 @@ const EmployeesPage = () => {
                     className="px-2.5 py-1 text-xs font-bold text-rose-600 bg-rose-50 rounded-lg flex items-center gap-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Remove</span>
+                    <span>Delete</span>
                   </button>
                 </div>
               </div>

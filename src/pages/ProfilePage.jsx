@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth, DEFAULT_USER_AVATAR } from "../context/AuthContext";
 import { useFinance } from "../context/FinanceContext";
 import { useNavigate } from "react-router-dom";
 import { changePasswordApi } from "../services/api";
@@ -32,9 +32,18 @@ const ProfilePage = () => {
     return (
       currentUser?.avatar ||
       localStorage.getItem("sr_finance_user_avatar") ||
-      null
+      DEFAULT_USER_AVATAR
     );
   });
+
+  // Keep avatar in sync if currentUser updates
+  useEffect(() => {
+    const active =
+      currentUser?.avatar ||
+      localStorage.getItem("sr_finance_user_avatar") ||
+      DEFAULT_USER_AVATAR;
+    setAvatarUrl(active);
+  }, [currentUser?.avatar]);
 
   // Account Edit Modal State
   const [isEditAccountModalOpen, setIsEditAccountModalOpen] = useState(false);
@@ -148,20 +157,20 @@ const ProfilePage = () => {
     reader.readAsDataURL(file);
   };
 
-  // Handle Profile Avatar Removal
+  // Handle Profile Avatar Removal / Reset
   const handleRemoveAvatar = () => {
-    if (window.confirm("Are you sure you want to remove your profile photo?")) {
-      setAvatarUrl(null);
+    if (window.confirm("Are you sure you want to reset your profile photo to default?")) {
+      setAvatarUrl(DEFAULT_USER_AVATAR);
       localStorage.removeItem("sr_finance_user_avatar");
       if (updateCurrentUser) {
-        updateCurrentUser({ avatar: null });
+        updateCurrentUser({ avatar: DEFAULT_USER_AVATAR });
       }
       if (avatarInputRef.current) {
         avatarInputRef.current.value = "";
       }
       setNotification({
         type: "success",
-        message: "Profile photo removed successfully!"
+        message: "Profile photo reset to default!"
       });
     }
   };
@@ -303,26 +312,15 @@ const ProfilePage = () => {
         <div className="relative shrink-0 flex flex-col items-center">
           <div className="relative">
             <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-3xl border-2 border-white/25 bg-white/10 backdrop-blur-md flex items-center justify-center shadow-inner overflow-hidden">
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt={currentUser?.name || "User Avatar"}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <svg
-                  className="w-18 h-18 text-white/90"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="12" cy="7" r="4" />
-                  <path d="M5.5 21a6.5 6.5 0 0 1 13 0" />
-                </svg>
-              )}
+              <img
+                src={avatarUrl || DEFAULT_USER_AVATAR}
+                alt={currentUser?.name || "User Avatar"}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = DEFAULT_USER_AVATAR;
+                }}
+              />
             </div>
 
             {/* Floating Camera Button (as in Image 1) */}
@@ -344,15 +342,15 @@ const ProfilePage = () => {
             />
           </div>
 
-          {/* Remove Photo Pill Link under avatar when photo is set */}
-          {avatarUrl && (
+          {/* Reset Photo Pill Link under avatar when custom photo is uploaded */}
+          {avatarUrl && avatarUrl !== DEFAULT_USER_AVATAR && (
             <button
               type="button"
               onClick={handleRemoveAvatar}
               className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-100 hover:text-white bg-rose-900/30 hover:bg-rose-900/50 px-2.5 py-1 rounded-xl border border-rose-300/30 transition-all cursor-pointer active:scale-95 shadow-xs"
             >
               <Trash2 className="w-3 h-3 text-rose-300" />
-              <span>Remove Photo</span>
+              <span>Reset to Default</span>
             </button>
           )}
         </div>

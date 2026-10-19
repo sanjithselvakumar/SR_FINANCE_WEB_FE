@@ -86,14 +86,18 @@ const AddEmployeePage = () => {
     setIsSubmitting(true);
     try {
       const finalEmpId = formData.employeeId.trim() || nextEmpIdPreview;
+      const cleanUsername = formData.username.trim() || finalEmpId;
+      const cleanEmail = formData.email.trim() || `${cleanUsername.toLowerCase().replace(/[^a-z0-9]/g, "")}@srfinance.com`;
       const payload = {
         ...formData,
         employeeId: finalEmpId,
         name: formData.name.trim(),
-        username: formData.username.trim(),
+        username: cleanUsername,
         mobile: formData.mobile.trim(),
         phone: formData.mobile.trim(),
-        email: formData.email.trim()
+        email: cleanEmail,
+        division: formData.division || defaultDivision,
+        divisionId: (formData.division === "DIV2" || defaultDivision === "DIV2") ? 2 : 1
       };
 
       const result = await addEmployee(payload);

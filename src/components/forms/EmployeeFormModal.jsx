@@ -20,12 +20,12 @@ const EmployeeFormModal = ({ isOpen, onClose, employeeToEdit = null }) => {
     if (employeeToEdit) {
       setFormData({
         name: employeeToEdit.name || "",
-        mobile: employeeToEdit.mobile || "",
+        mobile: employeeToEdit.mobile || employeeToEdit.phone || "",
         email: employeeToEdit.email || "",
-        username: employeeToEdit.username || "",
-        password: employeeToEdit.password || "",
-        role: employeeToEdit.role || "EMPLOYEE",
-        division: employeeToEdit.division || "DIV1",
+        username: employeeToEdit.username || employeeToEdit.employeeId || employeeToEdit.id || "",
+        password: employeeToEdit.password || "password123",
+        role: (employeeToEdit.role || "EMPLOYEE").toUpperCase(),
+        division: employeeToEdit.division || (employeeToEdit.divisionId === 2 ? "DIV2" : "DIV1"),
         status: employeeToEdit.status || "Active"
       });
     } else {
@@ -49,17 +49,23 @@ const EmployeeFormModal = ({ isOpen, onClose, employeeToEdit = null }) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.username || !formData.mobile) {
-      alert("Please fill in Name, Username, and Mobile");
+    if (!formData.name?.trim()) {
+      alert("Please fill in Employee Name");
       return;
     }
 
     if (employeeToEdit) {
-      updateEmployee(employeeToEdit.id, formData);
+      await updateEmployee(employeeToEdit.id || employeeToEdit.rawId, {
+        ...formData,
+        employeeId: formData.username || employeeToEdit.employeeId || employeeToEdit.id
+      });
     } else {
-      addEmployee(formData);
+      await addEmployee({
+        ...formData,
+        employeeId: formData.username
+      });
     }
     onClose();
   };
