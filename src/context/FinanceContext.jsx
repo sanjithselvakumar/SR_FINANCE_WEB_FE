@@ -452,7 +452,14 @@ export const FinanceProvider = ({ children }) => {
         loanId: collectionData.loanId || collectionData.loan_id || null,
         amount: Number(collectionData.amount),
         paymentMethod: collectionData.paymentMethod || "Cash",
-        collectionDate: collectionData.collectionDate || collectionData.collection_date || new Date().toISOString().split("T")[0],
+        collectionDate: collectionData.collectionDate || collectionData.collection_date || (() => {
+          const d = new Date();
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        })(),
+        collectionTime: collectionData.collectionTime || collectionData.collection_time || (() => {
+          const d = new Date();
+          return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+        })(),
         referenceNumber: collectionData.referenceNumber || collectionData.reference_number || "",
         notes: collectionData.remarks || collectionData.notes || "Daily Collection"
       };

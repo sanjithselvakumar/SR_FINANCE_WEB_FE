@@ -78,7 +78,6 @@ const AdminDashboard = () => {
   const todayCollections = filteredCollections.filter(isTodayCollection);
   const todaysCollectionCount = todayCollections.length;
   const todaysCollectionTotal = todayCollections.reduce((sum, col) => sum + Number(col.amount || 0), 0);
-  const allTimeCollectionTotal = filteredCollections.reduce((sum, col) => sum + Number(col.amount || 0), 0);
 
   const currentHour = today.getHours();
   const timeGreeting =
@@ -191,7 +190,7 @@ const AdminDashboard = () => {
               {formatCurrency(todaysCollectionTotal)}
             </h3>
             <span className="text-[11px] text-gray-500 font-bold mt-1 block">
-              Live Daily Total ({todaysCollectionCount} {todaysCollectionCount === 1 ? 'receipt' : 'receipts'}) • All-Time: {formatCurrency(allTimeCollectionTotal)}
+              Live Daily Total ({todaysCollectionCount} {todaysCollectionCount === 1 ? 'receipt' : 'receipts'})
             </span>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-all">
